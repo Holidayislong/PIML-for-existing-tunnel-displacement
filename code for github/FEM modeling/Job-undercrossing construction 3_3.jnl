@@ -1,0 +1,260 @@
+from part import *
+from material import *
+from section import *
+from assembly import *
+from step import *
+from interaction import *
+from load import *
+from mesh import *
+from optimization import *
+from job import *
+from sketch import *
+from visualization import *
+from connectorBehavior import *
+import numpy as np
+
+
+support_value = [5.0,]*60
+grpressure_value = [50.0,]*60
+porepressure_BC_value = [1/1.77/9.8,]*60
+
+start_loca = 22
+testlength = 26
+
+
+support_value = 0.6 * np.array([2.896,3.561,3.962,3.735,3.063,4.287,4.634,3.325,2.784,5.262,5.04,3.104,2.566,5.394,2.869,4.316,3.692,6.191,3.023,4.027,5.072,5.567,3.832,2.953,2.735,3.626,3.976,4.427,4.363,2.632,6.122,5.747,2.956,2.877,2.664,4.36,4.755,4.436,5.678,4.105,2.488,2.816,3.818,3.087,3.163,5.114,5.889,6.091,3.126,5.767,3.986,6.092,3.069,5.634,5.563,3.078,6.052,5.64,5.739,5.737,5.737])
+grpressure_value = 320 * ((-1.0 + np.array([2.22,2.246,3.606,2.117,2.355,2.207,3.035,2.783,1.385,3.191,1.828,1.407,3.227,2.463,2.939,1.101,1.731,1.929,3.158,1.589,2.182,1.947,1.101,1.871,2.932,1.967,1.789,2.327,1.99,1.232,3.605,1.887,2.601,2.972,1.512,2.059,1.897,1.775,2.439,2.958,3.083,2.092,2.997,2.898,2.763,1.445,2.051,3.559,2.523,1.318,2.221,1.316,1.623,2.831,1.533,1.723,1.124,1.543,3.587,1.16,1.16])) ** 1.1)
+porepressure_BC_value = 0.0045 * np.array([2.896,3.561,3.962,3.735,3.063,4.287,4.634,3.325,2.784,5.262,5.04,3.104,2.566,5.394,2.869,4.316,3.692,6.191,3.023,4.027,5.072,5.567,3.832,2.953,2.735,3.626,3.976,4.427,4.363,2.632,6.122,5.747,2.956,2.877,2.664,4.36,4.755,4.436,5.678,4.105,2.488,2.816,3.818,3.087,3.163,5.114,5.889,6.091,3.126,5.767,3.986,6.092,3.069,5.634,5.563,3.078,6.052,5.64,5.739,5.737,5.737])
+porepressure_BC_gr_value = 0.0001 * ((-1.0 + np.array([2.22,2.246,3.606,2.117,2.355,2.207,3.035,2.783,1.385,3.191,1.828,1.407,3.227,2.463,2.939,1.101,1.731,1.929,3.158,1.589,2.182,1.947,1.101,1.871,2.932,1.967,1.789,2.327,1.99,1.232,3.605,1.887,2.601,2.972,1.512,2.059,1.897,1.775,2.439,2.958,3.083,2.092,2.997,2.898,2.763,1.445,2.051,3.559,2.523,1.318,2.221,1.316,1.623,2.831,1.533,1.723,1.124,1.543,3.587,1.16,1.16])) ** 1.1)
+shieldmove_cutter_BC_value = 0.001 * np.array([-7.406,-1.669,-0.655,8.418,5.876,7.035,9.409,-7.536,5.962,-9.911,-5.86,-0.612,-7.97,-2.96,0.394,8.959,4.823,-6.963,-4.393,6.219,-0.133,1.45,4.53,7.685,-1.634,-6.825,-6.561,-6.147,1.686,6.467,-8.411,-9.038,-2.858,4.765,-4.924,2.401,3.096,-7.789,-4.63,5.493,-5.188,-5.507,-2.749,-8.641,-7.666,-5.823,-2.519,3.552,7.193,-4.764,8.88,7.623,8.988,6.976,-3.416,9.361,-9.077,-9.866,4.011,-5.558,-5.558])
+shieldmove_tail_BC_value = 0.001 * np.array([-3.587,-7.149,3.415,0.357,5.566,2.599,-9.641,6.517,1.072,-4.235,4.552,7.141,6.042,-1.353,-6.753,-8.586,-9.968,-5.776,4.769,-7.671,9.562,5.644,-4.493,3.798,3.176,-7.267,-9.934,-3.106,-7.235,1.432,8.203,4.772,-1.96,2.817,1.996,0.589,-0.468,3.649,-2.241,9.378,-7.055,-4.332,2.499,3.258,-3.644,5.832,-0.38,-7.351,7.45,-7.435,-8.736,-7.193,9.947,-5.02,-7.355,1.15,-1.231,-5.988,-6.238,-9.835,-9.835])
+
+
+ratio_grpressure = 0.01
+ratio_support = 0.5
+
+start_loca = 22
+testlength = 26
+
+for j in [2,]: # range(1, 2):#len(depth_new)):
+    mdb.models['Model-1'].SoilsStep(cetol=0.1, initialInc=600.0, matrixSolver=
+        DIRECT, matrixStorage=UNSYMMETRIC, maxInc=600.0, maxNumInc=10000, 
+        minInc=6e-05, name='ex-addshield'+str(j), previous='ex-existedtunnel', timePeriod=600.0, utol=
+        2000.0)
+    for i in range(num_step - start_loca - testlength, num_step - start_loca):
+        mdb.models['Model-1'].SoilsStep(cetol=0.1, initialInc=2400.0, matrixSolver=
+            DIRECT, matrixStorage=UNSYMMETRIC, maxInc=2400.0, maxNumInc=10000, 
+            minInc=6e-05, name='ex-erection-newtunnel' + str(j) + '-' + str(num_step - i), previous='ex-addshield'+str(j), timePeriod=2400.0, utol=
+            2000.0)
+        mdb.models['Model-1'].SoilsStep(cetol=0.1, initialInc=2400.0, matrixSolver=
+            DIRECT, matrixStorage=UNSYMMETRIC, maxInc=2400.0, maxNumInc=10000, 
+            minInc=6e-05, name='ex-newtunnel' + str(j) + '-' + str(num_step - i), previous='ex-addshield'+str(j), timePeriod=2400.0, utol=
+            2000.0)
+        
+        
+        
+##############################################################################################
+##############################################################################################
+##############################################################################################
+from part import *
+from material import *
+from section import *
+from assembly import *
+from step import *
+from interaction import *
+from load import *
+from mesh import *
+from optimization import *
+from job import *
+from sketch import *
+from visualization import *
+from connectorBehavior import *
+import numpy as np
+
+############   add shield
+
+
+for j in [2,]:
+    for i in range(start_loca):        # ex ground
+        mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+            'ex-addshield' + str(j), includeStrain=False, name='Int-removeground-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-ground-new'+str(j)+'-ex'+str(i+1)])
+    for i in range(start_loca-6):      # add new lining
+        mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+            'ex-addshield' + str(j), includeStrain=False, name='Int-addlining-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-lining_new'+str(j)+'-ring'+str(i+1)])
+    for i in range(start_loca-6,start_loca):   # add new shield
+        mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+            'ex-addshield' + str(j), includeStrain=False, name='Int-addshield-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-shield'+str(j)+'-ring'+str(i+1)])
+    for i in range(start_loca-6-7):   # add new grouting
+        mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+            'ex-addshield' + str(j), includeStrain=False, name='Int-addgrouting-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-grouting'+str(j)+'-ring'+str(i+1)])
+    for i in range(1):    # add support pressure
+        mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+            'ex-addshield' + str(j), distributionType=FIELD, field='AnalyticalField-support', magnitude=support_value[start_loca-1], name=
+            'Load-ex-support'+str(j)+'-'+str(start_loca), region=
+            mdb.models['Model-1'].rootAssembly.surfaces['Surf-new'+str(j)+'-ex'+str(start_loca)])
+    i_grpressure = 1     # add grouting pressure
+    for i in range(start_loca-6-7,start_loca-6):   
+        mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+            'ex-addshield' + str(j), distributionType=UNIFORM, field='', 
+            magnitude=depth_new[j] * 1.80 * 9.8 * ratio_grpressure + grpressure_value[start_loca-1] * (39.0/40.0+(8.0-i_grpressure)/7.0/40.0), 
+            name='Load-pressure-gr'+ str(j) + '-' + str(start_loca) + '-' + str(i_grpressure), region=
+            mdb.models['Model-1'].rootAssembly.surfaces['Surf-groutingpressure-new'+str(j)+'-'+str(start_loca + 1 - 6 - i_grpressure)])
+        i_grpressure += 1
+#############################################
+    mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+            'ex-addshield' + str(j), distributionType=UNIFORM, field='', 
+            magnitude=depth_new[j] * 1.80 * 9.8 * ratio_grpressure + grpressure_value[start_loca-1] * (19.0/20.0 + 0.0), 
+            name='Load-pressure-gr'+ str(j) + '-' + str(start_loca) + '-' + str('-1'), region=
+            mdb.models['Model-1'].rootAssembly.surfaces['Surf-groutingpressure-new'+str(j)+'-'+str(start_loca + 1 - 6 - 1 + 1)])
+    mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+            'ex-addshield' + str(j), distributionType=UNIFORM, field='', 
+            magnitude=depth_new[j] * 1.80 * 9.8 * ratio_grpressure + grpressure_value[start_loca-1] * (18.0/20.0 + 0.0), 
+            name='Load-pressure-gr'+ str(j) + '-' + str(start_loca) + '-' + str('-2'), region=
+            mdb.models['Model-1'].rootAssembly.surfaces['Surf-groutingpressure-new'+str(j)+'-'+str(start_loca + 1 - 6 - 1 + 2)])
+
+mdb.models['Model-1'].setValues(restartJob='Job-restart-allexisted-new13existed-constructingnew2', restartStep=
+    'ex-existedtunnel')
+
+for j in [2,]:
+    for i in range(start_loca, start_loca + testlength):#num_step):
+        # ex ground
+        mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), includeStrain=False, name='Int-removeground-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-ground-new'+str(j)+'-ex'+str(i+1)])
+        # add new lining
+        mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), includeStrain=False, name='Int-addlining-new'+str(j)+'-'+str(i+1 - 6), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-lining_new'+str(j)+'-ring'+str(i+1 - 6)])
+        # add new shield
+        mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), includeStrain=False, name='Int-addshield-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-shield'+str(j)+'-ring'+str(i+1)])
+        # delete old shield
+        mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), includeStrain=False, name='Int-deleteshield-new'+str(j)+'-'+str(i+1 - 6), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-shield'+str(j)+'-ring'+str(i+1 - 6)])
+
+        # add new grouting
+        mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), includeStrain=False, name='Int-addgrouting-new'+str(j)+'-'+str(i+1 -6-7), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-grouting'+str(j)+'-ring'+str(i+1 -6-7)])
+        # add support pressure
+        mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), distributionType=FIELD, field='AnalyticalField-support', magnitude=support_value[i], name=
+            'Load-ex-support'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.surfaces['Surf-new'+str(j)+'-ex'+str(i+1)])
+        # delete old support pressure
+        if i == start_loca:
+            mdb.models['Model-1'].loads['Load-ex-support'+str(j)+'-'+str(i+1-1)].deactivate(
+                'ex-newtunnel'+str(j)+'-'+str(i+1))
+        else:
+            mdb.models['Model-1'].loads['Load-ex-support'+str(j)+'-'+str(i+1-1)].deactivate(
+                'ex-newtunnel'+str(j)+'-'+str(i+1))
+
+        # adjust support pressure in erection step
+        mdb.models['Model-1'].loads['Load-ex-support'+str(j)+'-'+str(i+1)].reset('ex-erection-newtunnel'+str(j)+'-'+str(i+1))
+        mdb.models['Model-1'].loads['Load-ex-support'+str(j)+'-'+str(i+1)].setValuesInStep(magnitude=
+            ratio_support, stepName='ex-erection-newtunnel'+str(j)+'-'+str(i+1))
+
+        # add gr pressure
+        i_grpressure = 1
+        for iii in range(i-6-7,i-6):    
+            mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+                'ex-newtunnel'+str(j)+'-'+str(i+1), distributionType=UNIFORM, field='', 
+                magnitude=depth_new[j] * 1.80 * 9.8 * ratio_grpressure + grpressure_value[i] * (39.0/40.0+(8.0-i_grpressure)/7.0/40.0) , 
+                name='Load-pressure-gr'+ str(j) + '-' + str(i+1) + '-' + str(i_grpressure), region=
+                mdb.models['Model-1'].rootAssembly.surfaces['Surf-groutingpressure-new'+str(j)+'-'+str(i + 2 - 6 - i_grpressure)])
+            i_grpressure += 1
+######################################################
+        mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+                'ex-newtunnel'+str(j)+'-'+str(i+1), distributionType=UNIFORM, field='', 
+                magnitude=depth_new[j] * 1.80 * 9.8 * ratio_grpressure + grpressure_value[i] * (19.0/20.0+0.0) , 
+                name='Load-pressure-gr'+ str(j) + '-' + str(i+1) + '-' + str('-1'), region=
+                mdb.models['Model-1'].rootAssembly.surfaces['Surf-groutingpressure-new'+str(j)+'-'+str(i + 2 - 6 - 1 + 1)])
+        mdb.models['Model-1'].Pressure(amplitude=UNSET, createStepName=
+                'ex-newtunnel'+str(j)+'-'+str(i+1), distributionType=UNIFORM, field='', 
+                magnitude=depth_new[j] * 1.80 * 9.8 * ratio_grpressure + grpressure_value[i] * (18.0/20.0+0.0) , 
+                name='Load-pressure-gr'+ str(j) + '-' + str(i+1) + '-' + str('-2'), region=
+                mdb.models['Model-1'].rootAssembly.surfaces['Surf-groutingpressure-new'+str(j)+'-'+str(i + 2 - 6 - 1 + 2)])
+
+        
+        # delete old gr pressure
+        i_grpressure = 1
+        if i == start_loca + 1:
+            for iii in range(i-6-7,i-6):    
+                mdb.models['Model-1'].loads['Load-pressure-gr'+ str(j) + '-' + str(i+1 - 1) + '-' + str(i_grpressure)].deactivate(
+                    'ex-newtunnel'+str(j)+'-'+str(i+1))
+                i_grpressure += 1
+########################################################
+                mdb.models['Model-1'].loads['Load-pressure-gr'+ str(j) + '-' + str(i+1 - 1) + '-' + '-1'].deactivate(
+                    'ex-newtunnel'+str(j)+'-'+str(i+1))
+                mdb.models['Model-1'].loads['Load-pressure-gr'+ str(j) + '-' + str(i+1 - 1) + '-' + '-2'].deactivate(
+                    'ex-newtunnel'+str(j)+'-'+str(i+1))
+        else:
+            for iii in range(i-6-7,i-6):    
+                mdb.models['Model-1'].loads['Load-pressure-gr'+ str(j) + '-' + str(i+1 - 1) + '-' + str(i_grpressure)].deactivate(
+                    'ex-newtunnel'+str(j)+'-'+str(i+1))
+                i_grpressure += 1
+########################################################
+                mdb.models['Model-1'].loads['Load-pressure-gr'+ str(j) + '-' + str(i+1 - 1) + '-' + '-1'].deactivate(
+                    'ex-newtunnel'+str(j)+'-'+str(i+1))
+                mdb.models['Model-1'].loads['Load-pressure-gr'+ str(j) + '-' + str(i+1 - 1) + '-' + '-2'].deactivate(
+                    'ex-newtunnel'+str(j)+'-'+str(i+1))
+        
+        # define pressure BC condition
+        mdb.models['Model-1'].PorePressureBC(amplitude=UNSET, createStepName=
+            'ex-erection-newtunnel'+str(j)+'-'+str(i+1), distributionType=FIELD, fieldName=
+            'AnalyticalField-support', fixed=OFF, magnitude=porepressure_BC_value[i], name=
+            'BC-porepressure-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-BC-pressure-new'+str(j)+'-'+str(i+1)])
+
+##########################################################################
+        # define pressure BC condition -- grouting
+        mdb.models['Model-1'].PorePressureBC(amplitude=UNSET, createStepName=
+            'ex-erection-newtunnel'+str(j)+'-'+str(i+1), distributionType=FIELD, fieldName=
+            'AnalyticalField-support', fixed=OFF, magnitude=porepressure_BC_gr_value[i], name=
+            'BC-gr-porepressure-new'+str(j)+'-'+str(i+1-6), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-BC-gr_pressure-new'+str(j)+'-'+str(i+1-6)])
+
+        mdb.models['Model-1'].PorePressureBC(amplitude=UNSET, createStepName=
+            'ex-erection-newtunnel'+str(j)+'-'+str(i+1), distributionType=FIELD, fieldName=
+            'AnalyticalField-support', fixed=OFF, magnitude=porepressure_BC_gr_value[i], name=
+            'BC-gr-porepressure-new'+str(j)+'-'+str(i+1-6-1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-BC-gr_pressure-new'+str(j)+'-'+str(i+1-6-1)])
+
+        mdb.models['Model-1'].PorePressureBC(amplitude=UNSET, createStepName=
+            'ex-erection-newtunnel'+str(j)+'-'+str(i+1), distributionType=FIELD, fieldName=
+            'AnalyticalField-support', fixed=OFF, magnitude=porepressure_BC_gr_value[i], name=
+            'BC-gr-porepressure-new'+str(j)+'-'+str(i+1-6-2), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-BC-gr_pressure-new'+str(j)+'-'+str(i+1-6-2)])
+
+        if i < start_loca + testlength-1:
+            mdb.models['Model-1'].boundaryConditions['BC-gr-porepressure-new'+str(j)+'-'+str(i+1-6)].deactivate(
+                'ex-newtunnel'+str(j)+'-'+str(i+1+1))
+            mdb.models['Model-1'].boundaryConditions['BC-gr-porepressure-new'+str(j)+'-'+str(i+1-6-1)].deactivate(
+                'ex-newtunnel'+str(j)+'-'+str(i+1+1))
+            mdb.models['Model-1'].boundaryConditions['BC-gr-porepressure-new'+str(j)+'-'+str(i+1-6-2)].deactivate(
+                'ex-newtunnel'+str(j)+'-'+str(i+1+1))
+
+
+    # define shield move BC condition
+        mdb.models['Model-1'].DisplacementBC(amplitude=UNSET, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), distributionType=UNIFORM, fieldName='', fixed=OFF, 
+            localCsys=None, name='BC-shieldmove-vertical-cutter-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-BC-shieldmove-new'+str(j)+'-'+str(i+1)], u1=UNSET, 
+            u2=UNSET, u3=shieldmove_cutter_BC_value[i], ur1=UNSET, ur2=UNSET, ur3=UNSET)
+        mdb.models['Model-1'].DisplacementBC(amplitude=UNSET, createStepName=
+            'ex-newtunnel'+str(j)+'-'+str(i+1), distributionType=UNIFORM, fieldName='', fixed=OFF, 
+            localCsys=None, name='BC-shieldmove-vertical-tail-new'+str(j)+'-'+str(i+1), region=
+            mdb.models['Model-1'].rootAssembly.sets['Set-BC-shieldmove-new'+str(j)+'-'+str(i+1-6)], u1=UNSET, 
+            u2=UNSET, u3=shieldmove_tail_BC_value[i], ur1=UNSET, ur2=UNSET, ur3=UNSET)
+        
+        if i < start_loca + testlength-1:
+            mdb.models['Model-1'].boundaryConditions['BC-shieldmove-vertical-cutter-new'+str(j)+'-'+str(i+1)].deactivate(
+                'ex-newtunnel'+str(j)+'-'+str(i+1+1))
+            mdb.models['Model-1'].boundaryConditions['BC-shieldmove-vertical-tail-new'+str(j)+'-'+str(i+1)].deactivate(
+                'ex-newtunnel'+str(j)+'-'+str(i+1+1))

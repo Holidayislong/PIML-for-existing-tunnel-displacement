@@ -1,0 +1,2578 @@
+##############################################################################################
+##############################################################################################
+##############################################################################################
+from part import *
+from material import *
+from section import *
+from assembly import *
+from step import *
+from interaction import *
+from load import *
+from mesh import *
+from optimization import *
+from job import *
+from sketch import *
+from visualization import *
+from connectorBehavior import *
+import numpy as np
+
+##############################################################################################
+
+length_existed = 84.0
+length_new = 90.0
+
+d_existed = 6.6
+thick_existed = 0.35
+d_new = 6.6
+d_new_grouting = 6.76
+thick_new = 0.35
+thick_shell = 0.05
+
+num_existed = 3
+num_new = 3
+
+depth_existed = np.zeros([num_existed,])
+depth_new = np.zeros([num_new,])
+
+depth_existed = np.array([33.0 - 3.6 - d_existed/2, 33.0 - 3.6 - d_existed/2, 33.0 - 6.3 - d_existed/2])
+depth_new = np.array([33.0 + 3.38, 33.0 + 3.38, 33.0 + 3.38])
+
+depth_soilmass = 60.0
+
+loca_existed = np.zeros([num_existed,])
+loca_new = np.zeros([num_existed,])
+
+loca_existed = np.array([length_new/2-d_existed-8.3, length_new/2, length_new/2+d_existed+10.3])
+loca_new = np.array([-d_new - 4.0,0.0, d_new + 4.0])
+
+####
+depth_soil = [7, 13.5, 22.5, 25.5, 45.5, 60]
+depth_partition = []
+for i in depth_existed:
+    signi_a = 1
+    signi_b = 1
+    a = i - d_existed/2 - 1
+    b = i + d_existed/2 + 1
+    for j in depth_partition:
+        if abs(j-a) < 1:
+            signi_a = 0
+        if abs(j-b) < 1:
+            signi_b = 0
+    if signi_a:
+        depth_partition.append(round(round(a*10))/10)
+    if signi_b:
+        depth_partition.append(round(round(b*10))/10)
+        
+for i in depth_new:
+    signi_a = 1
+    signi_b = 1
+    a = i - d_new_grouting/2 - 1
+    b = i + d_new_grouting/2 + 1
+    print(i,len(depth_partition))
+    for j in depth_partition:
+        if abs(j-a) < 1:
+            signi_a = 0
+        if abs(j-b) < 1:
+            signi_b = 0
+    if signi_a:
+        depth_partition.append(round(round(a*100))/100)
+    if signi_b:
+        depth_partition.append(round(round(b*100))/100)
+        
+for i in depth_soil:
+    signi = 1
+    for j in depth_partition:
+        if abs(j-i) < 1:
+            signi = 0
+    if signi:
+        depth_partition.append(i)
+        
+depth_partition.sort()
+
+
+##############################################################################################
+mdb.models['Model-1'].ConstrainedSketch(name='__profile__', sheetSize=200.0)
+mdb.models['Model-1'].sketches['__profile__'].rectangle(point1=(-length_existed/2, 0.0), 
+    point2=(length_existed/2, -depth_soilmass))
+mdb.models['Model-1'].Part(dimensionality=THREE_D, name='Ground', type=
+    DEFORMABLE_BODY)
+mdb.models['Model-1'].parts['Ground'].BaseSolidExtrude(depth=length_new, sketch=
+    mdb.models['Model-1'].sketches['__profile__'])
+del mdb.models['Model-1'].sketches['__profile__']
+
+##############################################################################################
+mdb.models['Model-1'].ConstrainedSketch(name='__profile__', sheetSize=10.0)
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(d_existed/2, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(0.0, d_existed/2 - thick_existed))
+mdb.models['Model-1'].Part(dimensionality=THREE_D, name='Lining_existed', type=
+    DEFORMABLE_BODY)
+mdb.models['Model-1'].parts['Lining_existed'].BaseSolidExtrude(depth=length_existed, sketch=
+    mdb.models['Model-1'].sketches['__profile__'])
+del mdb.models['Model-1'].sketches['__profile__']
+
+##############################################################################################
+mdb.models['Model-1'].ConstrainedSketch(name='__profile__', sheetSize=10.0)
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(d_new/2, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(0.0, d_new/2 - thick_new))
+mdb.models['Model-1'].Part(dimensionality=THREE_D, name='Lining_new', type=
+    DEFORMABLE_BODY)
+mdb.models['Model-1'].parts['Lining_new'].BaseSolidExtrude(depth=length_new, sketch=
+    mdb.models['Model-1'].sketches['__profile__'])
+del mdb.models['Model-1'].sketches['__profile__']
+
+##############################################################################################
+mdb.models['Model-1'].ConstrainedSketch(name='__profile__', sheetSize=10.0)
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(d_new_grouting/2, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(d_new/2, 0.0))
+mdb.models['Model-1'].Part(dimensionality=THREE_D, name='Grouting', type=
+    DEFORMABLE_BODY)
+mdb.models['Model-1'].parts['Grouting'].BaseSolidExtrude(depth=length_new, sketch=
+    mdb.models['Model-1'].sketches['__profile__'])
+del mdb.models['Model-1'].sketches['__profile__']
+
+
+##############################################################################################
+mdb.models['Model-1'].ConstrainedSketch(name='__profile__', sheetSize=10.0)
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(d_new_grouting/2, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+    0.0, 0.0), point1=(d_new_grouting/2 - thick_shell, 0.0))
+mdb.models['Model-1'].Part(dimensionality=THREE_D, name='Shield', type=
+    DEFORMABLE_BODY)
+mdb.models['Model-1'].parts['Shield'].BaseSolidExtrude(depth=length_new, sketch=
+    mdb.models['Model-1'].sketches['__profile__'])
+del mdb.models['Model-1'].sketches['__profile__']
+
+
+
+##############################################################################################
+##############################################################################################  Partition
+##############################################################################################
+
+######################### existed tunnel: surface partition
+mdb.models['Model-1'].ConstrainedSketch(gridSpacing=2.91, name='__profile__', 
+    sheetSize=116.61, transform=
+    mdb.models['Model-1'].parts['Ground'].MakeSketchTransform(
+    sketchPlane=mdb.models['Model-1'].parts['Ground'].faces.findAt((length_existed/2,-1.0,1.0),), 
+    sketchPlaneSide=SIDE1,
+    sketchUpEdge=mdb.models['Model-1'].parts['Ground'].edges.findAt((length_existed/2,-1.0,0.0),),
+    sketchOrientation=RIGHT, origin=(0.0, 0.0, 0.0)))
+mdb.models['Model-1'].parts['Ground'].projectReferencesOntoSketch(filter=
+    COPLANAR_EDGES, sketch=mdb.models['Model-1'].sketches['__profile__'])
+
+for i in range(depth_existed.shape[0]):
+#     mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-(loca_existed[i] + d_existed/2 + 1), -depth_existed[i]), 
+#             point2=(-(loca_existed[i] - d_existed/2 - 1), -depth_existed[i]))
+#     mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-(loca_existed[i]), -(depth_existed[i] + d_existed/2 + 1)), 
+#             point2=(-(loca_existed[i]), -(depth_existed[i] - d_existed/2 - 1)))
+    mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+        -loca_existed[i], -depth_existed[i]), point1=(-(loca_existed[i] + d_existed/2), -depth_existed[i]))
+    mdb.models['Model-1'].sketches['__profile__'].rectangle(point1=(-loca_existed[i] + d_existed/2 + 1, -depth_existed[i] + d_existed/2 + 1)
+        , point2=(-loca_existed[i] - d_existed/2 - 1, -depth_existed[i] - d_existed/2 - 1))
+
+mdb.models['Model-1'].parts['Ground'].PartitionFaceBySketch(faces=
+    mdb.models['Model-1'].parts['Ground'].faces.findAt(((length_existed/2, -29.986104, 
+    69.311553), )), sketch=mdb.models['Model-1'].sketches['__profile__'], 
+    sketchUpEdge=mdb.models['Model-1'].parts['Ground'].edges.findAt((length_existed/2, 
+    -37.5, 0.0), ))
+del mdb.models['Model-1'].sketches['__profile__']
+
+
+######################### new tunnel: surface partition
+mdb.models['Model-1'].ConstrainedSketch(gridSpacing=2.91, name='__profile__', 
+    sheetSize=116.61, transform=
+    mdb.models['Model-1'].parts['Ground'].MakeSketchTransform(
+    sketchPlane=mdb.models['Model-1'].parts['Ground'].faces.findAt((0.0,-1.0,0.0),), 
+    sketchPlaneSide=SIDE1,
+    sketchUpEdge=mdb.models['Model-1'].parts['Ground'].edges.findAt((-length_existed/2,-1.0,0.0),),
+    sketchOrientation=RIGHT, origin=(0.0, 0.0, 0.0)))
+mdb.models['Model-1'].parts['Ground'].projectReferencesOntoSketch(filter=
+    COPLANAR_EDGES, sketch=mdb.models['Model-1'].sketches['__profile__'])
+
+for i in range(depth_existed.shape[0]):
+    
+    mdb.models['Model-1'].sketches['__profile__'].CircleByCenterPerimeter(center=(
+        loca_new[i], -depth_new[i]), point1=(loca_new[i] + d_new_grouting/2, -depth_new[i]))
+    mdb.models['Model-1'].sketches['__profile__'].rectangle(point1=(loca_new[i] + d_new_grouting/2 + 1, -depth_new[i] + d_new_grouting/2 + 1)
+    , point2=(loca_new[i] - d_new_grouting/2 - 1, -depth_new[i] - d_new_grouting/2 - 1))
+
+mdb.models['Model-1'].parts['Ground'].PartitionFaceBySketch(faces=
+    mdb.models['Model-1'].parts['Ground'].faces.findAt(((0.0,-1.0,0.0), )), sketch=mdb.models['Model-1'].sketches['__profile__'], 
+    sketchUpEdge=mdb.models['Model-1'].parts['Ground'].edges.findAt((-length_existed/2,-1.0,0.0), ))
+del mdb.models['Model-1'].sketches['__profile__']
+
+
+
+
+######################### existed tunnel: cell partition
+for i in range(depth_existed.shape[0]):    
+    mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+        mdb.models['Model-1'].parts['Ground'].cells.findAt(((0.0, 0.0, 
+        0.0), )), edges=(mdb.models['Model-1'].parts['Ground'].edges.findAt((length_existed/2, -depth_existed[i], 
+        loca_existed[i] + d_existed/2), ), ), line=
+        mdb.models['Model-1'].parts['Ground'].edges.findAt((20.0, 0.0, 0.0), ), 
+        sense=FORWARD)
+    
+    mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((9.822182, -33.569646, 
+    0.0), )), edges=(mdb.models['Model-1'].parts['Ground'].edges.findAt((length_existed/2, -depth_existed[i] + (d_existed/2 + 1) - 0.1, loca_existed[i] + (d_existed/2 + 1),),), 
+                     mdb.models['Model-1'].parts['Ground'].edges.findAt((length_existed/2, -depth_existed[i] + (d_existed/2 + 1) - 0.1, round((loca_existed[i] - d_existed/2 - 1)*10)/10,),),
+                     mdb.models['Model-1'].parts['Ground'].edges.findAt((length_existed/2, -round((depth_existed[i] - (d_existed/2 + 1))*10)/10, loca_existed[i] + (d_existed/2 + 1) - 0.1,),),
+                     mdb.models['Model-1'].parts['Ground'].edges.findAt((length_existed/2, -round((depth_existed[i] + (d_existed/2 + 1))*10)/10, loca_existed[i] - (d_existed/2 + 1) + 0.1),),), line=mdb.models['Model-1'].parts['Ground'].edges.findAt(
+    (20.0, 0.0, 0.0), ), sense=FORWARD)
+
+    
+# ######################### new tunnel: cell partition
+for i in range(depth_new.shape[0]):    
+    mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+        mdb.models['Model-1'].parts['Ground'].cells.findAt(((0.0, -1.0, 1.0), )), 
+        edges=(mdb.models['Model-1'].parts['Ground'].edges.findAt((loca_new[i] + d_new_grouting/2, -depth_new[i], 
+        0.0), ), ), line=
+        mdb.models['Model-1'].parts['Ground'].edges.findAt((-length_existed/2, 0.0, 20.0), ), 
+        sense=FORWARD)
+    
+    mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((0.0, 0.0, 
+    0.0), )), edges=(mdb.models['Model-1'].parts['Ground'].edges.findAt((loca_new[i] + d_new_grouting/2 + 1, -depth_new[i], 0.0,),), 
+                     mdb.models['Model-1'].parts['Ground'].edges.findAt((loca_new[i] - d_new_grouting/2 - 1, -depth_new[i], 0.0,),),
+                     mdb.models['Model-1'].parts['Ground'].edges.findAt((loca_new[i], round((-depth_new[i] + d_new_grouting/2 + 1)*100)/100, 0.0,),),
+                     mdb.models['Model-1'].parts['Ground'].edges.findAt((loca_new[i], round((-depth_new[i] - d_new_grouting/2 - 1)*100)/100, 0.0),),), 
+    line=mdb.models['Model-1'].parts['Ground'].edges.findAt((-length_existed/2, 0.0, 20.0), ), sense=FORWARD)
+    
+    
+
+
+
+########################### depth partition
+for i in depth_partition:
+    mdb.models['Model-1'].parts['Ground'].DatumPointByCoordinate(coords=(-length_existed/2, -i, 0.0))
+
+for i in range(16, 16 + len(depth_partition)-1):
+#     mdb.models['Model-1'].parts['Ground'].PartitionCellByPlanePointNormal(cells=
+#     mdb.models['Model-1'].parts['Ground'].cells.findAt(((0.0, -depth_soilmass + 0.1, 
+#     0.0), )), normal=mdb.models['Model-1'].parts['Ground'].edges.findAt((
+#     -length_existed/2, -depth_soilmass + 0.1, 0.0), ), point=
+#     mdb.models['Model-1'].parts['Ground'].datums[int(i)])
+    
+    mdb.models['Model-1'].parts['Ground'].PartitionCellByPlanePointNormal(cells=
+        mdb.models['Model-1'].parts['Ground'].cells.findAt(((-length_existed/2, -depth_soilmass + 0.1, 0.0), ), 
+        ((0.0, -depth_existed[0] - d_existed/2 + 0.01, loca_existed[0]), ), ((0.0, -depth_existed[0] - d_existed/2 - 1 + 0.01,
+        loca_existed[0]), ), ((0.0, -depth_existed[1] - d_existed/2 + 0.01, loca_existed[1]), ), ((0.0, 
+        -depth_existed[1] - d_existed/2 - 1 + 0.01, loca_existed[1]), ), ((0.0, -depth_existed[2] - d_existed/2 + 0.01, loca_existed[2]), ),
+        ((0.0, -depth_existed[2] - d_existed/2 - 1 + 0.01, loca_existed[2]), ), ), normal=
+        mdb.models['Model-1'].parts['Ground'].edges.findAt((-42.0, -29.325, 0.0), )
+        , point=mdb.models['Model-1'].parts['Ground'].datums[i])
+    
+    
+##############################################################################################
+##############################################################################################  Properties
+##############################################################################################
+
+mdb.models['Model-1'].Material(name='shieldshell')
+mdb.models['Model-1'].materials['shieldshell'].Density(table=((7.8100, ), ))
+mdb.models['Model-1'].materials['shieldshell'].Elastic(table=((2e+9, 0.3), ))
+
+mdb.models['Model-1'].Material(name='concrete')
+mdb.models['Model-1'].materials['concrete'].Density(table=((2.5000, ), ))
+mdb.models['Model-1'].materials['concrete'].Elastic(table=((35500000.0, 0.167),))
+mdb.models['Model-1'].materials['concrete'].Plastic(scaleStress=None, table=((
+    25300000.0, 0.0), (84500000.0, 0.1), (321000000.0, 0.5), (617000000.0, 1.0)))
+
+mdb.models['Model-1'].Material(name='grouting')
+mdb.models['Model-1'].materials['grouting'].Density(table=((1.800, ), ))
+mdb.models['Model-1'].materials['grouting'].Elastic(table=((1790000.0, 0.3), 
+    ))
+
+##############################################################################################
+mdb.models['Model-1'].HomogeneousSolidSection(material='shieldshell', name=
+    'shieldshell-sec', thickness=None)
+mdb.models['Model-1'].HomogeneousSolidSection(material='jack', name='jack-sec', 
+    thickness=None)
+mdb.models['Model-1'].HomogeneousSolidSection(material='concrete', name=
+    'concrete-sec', thickness=None)
+mdb.models['Model-1'].HomogeneousSolidSection(material='grouting', name=
+    'grouting-sec', thickness=None)
+
+
+##############################################################################################
+mdb.models['Model-1'].parts['Lining_new'].Set(cells=
+    mdb.models['Model-1'].parts['Lining_new'].cells.findAt(((-0.307227, 2.933958, 
+    10.933333), )), name='Lining_new')
+mdb.models['Model-1'].parts['Lining_new'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Lining_new'].sets['Lining_new'], sectionName=
+    'concrete-sec', thicknessAssignment=FROM_SECTION)
+
+mdb.models['Model-1'].parts['Lining_existed'].Set(cells=
+    mdb.models['Model-1'].parts['Lining_existed'].cells.findAt(((-0.307227, 2.933958, 
+    10.933333), )), name='Lining_existed')
+mdb.models['Model-1'].parts['Lining_existed'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Lining_existed'].sets['Lining_existed'], sectionName=
+    'concrete-sec', thicknessAssignment=FROM_SECTION)
+
+mdb.models['Model-1'].parts['Grouting'].Set(cells=
+    mdb.models['Model-1'].parts['Grouting'].cells.findAt(((0.0, -3.33, 
+    0.0), )), name='grouting')
+mdb.models['Model-1'].parts['Grouting'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Grouting'].sets['grouting'], sectionName=
+    'grouting-sec', thicknessAssignment=FROM_SECTION)
+
+mdb.models['Model-1'].parts['Shield'].Set(cells=
+    mdb.models['Model-1'].parts['Shield'].cells.findAt(((0.0, -3.33, 
+    0.0), )), name='shield')
+mdb.models['Model-1'].parts['Shield'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Shield'].sets['shield'], sectionName=
+    'shieldshell-sec', thicknessAssignment=FROM_SECTION)
+
+
+##############################################################################################   soil
+soil_list = ['soilnum2', 'soilnum3', 'soilnum4', 'soilnum5_1', 'soilnum5_2', 'soilnum5_3', 'soilnum5_3a']
+density_list = [1.790, 1.7300, 1.6900, 1.7700, 1.8100, 1.8100, 1.8300]
+k0_list = [0.5, 0.49, 0.6, 0.52, 0.45, 0.47, 0.35]
+
+mdb.models['Model-1'].Material(name='soilnum2')
+mdb.models['Model-1'].materials['soilnum2'].Density(table=((density_list[0], ), ))
+mdb.models['Model-1'].materials['soilnum2'].PorousElastic(table=((0.0098, 0.3, 
+    0.0), ))         #  kai, gama, 0.0
+mdb.models['Model-1'].materials['soilnum2'].ClayPlasticity(intercept=3.0, table=((
+    0.1177, 1.29, 0.0, 1.0, 0.8), ))         # lambda, M,  0.0,  K=1.0,  beta=0.8
+mdb.models['Model-1'].materials['soilnum2'].Permeability(inertialDragCoefficient=
+    0.142887, specificWeight=1.0, table=((2e-08, 0.996), ))
+
+mdb.models['Model-1'].HomogeneousSolidSection(material='soilnum2', name='soilnum2-sec', 
+    thickness=None)
+
+
+mdb.models['Model-1'].Material(name='soilnum3')
+mdb.models['Model-1'].materials['soilnum3'].Density(table=((density_list[1], ), ))
+mdb.models['Model-1'].materials['soilnum3'].PorousElastic(table=((0.0114, 0.4, 
+    0.0), ))         #  kai, gama, 0.0
+mdb.models['Model-1'].materials['soilnum3'].ClayPlasticity(intercept=3.0, table=((
+    0.1380, 1.24, 0.0, 1.0, 0.8), ))         # lambda, M,  0.0,  K,  beta=0.8
+mdb.models['Model-1'].materials['soilnum3'].Permeability(inertialDragCoefficient=
+    0.142887, specificWeight=1.0, table=((6e-07, 1.101), ))
+
+mdb.models['Model-1'].HomogeneousSolidSection(material='soilnum3', name='soilnum3-sec', 
+    thickness=None)
+
+
+mdb.models['Model-1'].Material(name='soilnum4')
+mdb.models['Model-1'].materials['soilnum4'].Density(table=((density_list[2], ), ))
+mdb.models['Model-1'].materials['soilnum4'].PorousElastic(table=((0.0132, 0.4, 
+    0.0), ))         #  kai, gama, 0.0
+mdb.models['Model-1'].materials['soilnum4'].ClayPlasticity(intercept=3.0, table=((
+    0.1587, 1.20, 0.0, 1.0, 0.8), ))         # lambda, M,  0.0,  K,  beta=0.8
+mdb.models['Model-1'].materials['soilnum4'].Permeability(inertialDragCoefficient=
+    0.142887, specificWeight=1.0, table=((1e-08, 1.362), ))
+
+mdb.models['Model-1'].HomogeneousSolidSection(material='soilnum4', name='soilnum4-sec', 
+    thickness=None)
+
+
+mdb.models['Model-1'].Material(name='soilnum5_1')
+mdb.models['Model-1'].materials['soilnum5_1'].Density(table=((density_list[3], ), ))
+mdb.models['Model-1'].materials['soilnum5_1'].PorousElastic(table=((0.0090, 0.4, 
+    0.0), ))         #  kai, gama, 0.0
+mdb.models['Model-1'].materials['soilnum5_1'].ClayPlasticity(intercept=3.0, table=((
+    0.1081, 1.29, 0.0, 1.0, 0.8), ))         # lambda, M,  0.0,  K,  beta=0.8
+mdb.models['Model-1'].materials['soilnum5_1'].Permeability(inertialDragCoefficient=
+    0.142887, specificWeight=1.0, table=((1e-08, 1.100), ))
+
+mdb.models['Model-1'].HomogeneousSolidSection(material='soilnum5_1', name='soilnum5_1-sec', 
+    thickness=None)
+
+
+mdb.models['Model-1'].Material(name='soilnum5_2')
+mdb.models['Model-1'].materials['soilnum5_2'].Density(table=((density_list[4], ), ))
+mdb.models['Model-1'].materials['soilnum5_2'].PorousElastic(table=((0.0090, 0.4, 
+    0.0), ))         #  kai, gama, 0.0
+mdb.models['Model-1'].materials['soilnum5_2'].ClayPlasticity(intercept=3.0, table=((
+    0.1081, 1.29, 0.0, 1.0, 0.8), ))         # lambda, M,  0.0,  K,  beta=0.8
+mdb.models['Model-1'].materials['soilnum5_2'].Permeability(inertialDragCoefficient=
+    0.142887, specificWeight=1.0, table=((3e-06, 0.925), ))
+
+mdb.models['Model-1'].HomogeneousSolidSection(material='soilnum5_2', name='soilnum5_2-sec', 
+    thickness=None)
+
+
+mdb.models['Model-1'].Material(name='soilnum5_3')
+mdb.models['Model-1'].materials['soilnum5_3'].Density(table=((density_list[5], ), ))
+mdb.models['Model-1'].materials['soilnum5_3'].PorousElastic(table=((0.0090, 0.4, 
+    0.0), ))         #  kai, gama, 0.0
+mdb.models['Model-1'].materials['soilnum5_3'].ClayPlasticity(intercept=3.0, table=((
+    0.1081, 1.29, 0.0, 1.0, 0.8), ))         # lambda, M,  0.0,  K,  beta=0.8
+mdb.models['Model-1'].materials['soilnum5_3'].Permeability(inertialDragCoefficient=
+    0.142887, specificWeight=1.0, table=((3e-06, 1.010), ))
+
+mdb.models['Model-1'].HomogeneousSolidSection(material='soilnum5_3', name='soilnum5_3-sec', 
+    thickness=None)
+
+
+mdb.models['Model-1'].Material(name='soilnum5_3a')
+mdb.models['Model-1'].materials['soilnum5_3a'].Density(table=((density_list[6], ), ))
+mdb.models['Model-1'].materials['soilnum5_3a'].PorousElastic(table=((0.0090, 0.4, 
+    0.0), ))         #  kai, gama, 0.0
+mdb.models['Model-1'].materials['soilnum5_3a'].ClayPlasticity(intercept=3.0, table=((
+    0.1081, 1.29, 0.0, 1.0, 0.8), ))         # lambda, M,  0.0,  K,  beta=0.8
+mdb.models['Model-1'].materials['soilnum5_3a'].Permeability(inertialDragCoefficient=
+    0.142887, specificWeight=1.0, table=((6e-06, 0.905), ))
+
+mdb.models['Model-1'].HomogeneousSolidSection(material='soilnum5_3a', name='soilnum5_3a-sec', 
+    thickness=None)
+
+######################################################### soil assign
+mdb.models['Model-1'].parts['Ground'].Set(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((14.0, -4.666667, 0.0), 
+    )), name='Set-soilnum2')
+mdb.models['Model-1'].parts['Ground'].Set(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((14.0, -11.333333, 
+    0.0), )), name='Set-soilnum3')
+mdb.models['Model-1'].parts['Ground'].Set(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((-42.0, -21.498947, 
+    62.616796), ), ((42.0, -21.498947, 65.012187), ), ((-42.0, -20.9, 
+    82.066666), ), ((14.0, -20.9, 0.0), ), ((-14.0, -17.233334, 90.0), ), ), 
+    name='Set-soilnum4')
+mdb.models['Model-1'].parts['Ground'].Set(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((-42.0, -24.266666, 
+    82.066666), ), ((-42.0, -25.288195, 65.167592), ), ((-42.0, -25.219004, 
+    58.601067), ), ((-42.0, -24.266666, 54.833332), ), ((-42.0, -25.144079, 
+    45.949184), ), ((-42.0, -25.144079, 48.464183), ), ((42.0, -24.266666, 
+    8.6), ), ((42.0, -25.144079, 31.049185), ), ((42.0, -25.144079, 26.635816), 
+    ), ((42.0, -24.266666, 36.500001), ), ((-42.0, -23.985671, 59.072342), ), )
+    , name='Set-soilnum5_1')
+mdb.models['Model-1'].parts['Ground'].Set(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((-42.0, -29.5, 
+    68.499999), ), ((42.0, -29.5, 36.500001), ), ((32.993333, -31.466667, 0.0), 
+    ), ((-42.0, -26.966667, 82.066666), ), ((-42.0, -26.966667, 54.833332), ), 
+    ((-42.0, -27.530868, 48.43335), ), ((-42.0, -27.466972, 41.546396), ), ((
+    -42.0, -26.966667, 38.600001), ), ((-42.0, -27.530868, 33.533351), ), ((
+    -42.0, -26.733639, 26.998062), ), ((-42.0, -27.466972, 26.646394), ), ((
+    42.0, -26.966667, 8.6), ), ((42.0, -28.001053, 41.887811), ), ((42.0, 
+    -28.001053, 30.816798), ), ((42.0, -28.001053, 26.98781), ), ((42.0, -29.5, 
+    8.6), ), ((-42.0, -26.733639, 41.898064), ), ((-42.0, -26.233334, 
+    65.615194), ), ((-42.0, -28.001053, 45.716798), ), ((-42.0, -25.749858, 
+    62.45477), ), ), name='Set-soilnum5_2')
+mdb.models['Model-1'].parts['Ground'].Set(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((23.986666, -37.839999, 
+    90.0), ), ((5.606667, -37.839999, 0.0), ), ((-4.993333, -37.839999, 0.0), 
+    ), ((-42.0, -37.839999, 60.0), ), ((-42.0, -43.919999, 60.0), ), ((
+    6.972429, -34.488843, 90.0), ), ((-3.627571, -34.488843, 90.0), ), ((
+    -0.796674, -33.501517, 0.0), ), ((-14.227571, -38.271156, 0.0), ), ((
+    -11.396674, -39.258481, 90.0), ), ((9.803326, -39.258481, 90.0), ), ), 
+    name='Set-soilnum5_3')
+mdb.models['Model-1'].parts['Ground'].Set(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((42.0, -50.333333, 
+    60.0), )), name='Set-soilnum5_3a')
+
+mdb.models['Model-1'].parts['Ground'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Ground'].sets['Set-soilnum2'], sectionName=
+    'soilnum2-sec', thicknessAssignment=FROM_SECTION)
+mdb.models['Model-1'].parts['Ground'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Ground'].sets['Set-soilnum3'], sectionName=
+    'soilnum3-sec', thicknessAssignment=FROM_SECTION)
+mdb.models['Model-1'].parts['Ground'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Ground'].sets['Set-soilnum4'], sectionName=
+    'soilnum4-sec', thicknessAssignment=FROM_SECTION)
+mdb.models['Model-1'].parts['Ground'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Ground'].sets['Set-soilnum5_1'], sectionName=
+    'soilnum5_1-sec', thicknessAssignment=FROM_SECTION)
+mdb.models['Model-1'].parts['Ground'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Ground'].sets['Set-soilnum5_2'], sectionName=
+    'soilnum5_2-sec', thicknessAssignment=FROM_SECTION)
+mdb.models['Model-1'].parts['Ground'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Ground'].sets['Set-soilnum5_3'], sectionName=
+    'soilnum5_3-sec', thicknessAssignment=FROM_SECTION)
+mdb.models['Model-1'].parts['Ground'].SectionAssignment(offset=0.0, 
+    offsetField='', offsetType=MIDDLE_SURFACE, region=
+    mdb.models['Model-1'].parts['Ground'].sets['Set-soilnum5_3a'], sectionName=
+    'soilnum5_3a-sec', thicknessAssignment=FROM_SECTION)
+
+
+
+
+##############################################################################################
+##############################################################################################  Assemble
+##############################################################################################
+mdb.models['Model-1'].rootAssembly.DatumCsysByDefault(CARTESIAN)
+mdb.models['Model-1'].rootAssembly.Instance(dependent=ON, name='Ground-1', 
+    part=mdb.models['Model-1'].parts['Ground'])
+
+##########################################################   tunnel_existed
+for i in range(len(depth_existed)):
+    mdb.models['Model-1'].rootAssembly.Instance(dependent=ON, name='Lining_existed-'+str(i+1), 
+        part=mdb.models['Model-1'].parts['Lining_existed'])
+    mdb.models['Model-1'].rootAssembly.rotate(angle=90.0, axisDirection=(0.0, 10.0, 
+        0.0), axisPoint=(0.0, 0.0, 0.0), instanceList=('Lining_existed-'+str(i+1), ))
+    mdb.models['Model-1'].rootAssembly.translate(instanceList=('Lining_existed-'+str(i+1), ), 
+        vector=(-length_existed/2, -depth_existed[i], loca_existed[i]))
+
+##########################################################   tunnel_new
+for i in range(len(depth_new)):
+    mdb.models['Model-1'].rootAssembly.Instance(dependent=ON, name='Lining_new-'+str(i+1), 
+        part=mdb.models['Model-1'].parts['Lining_new'])
+    mdb.models['Model-1'].rootAssembly.translate(instanceList=('Lining_new-'+str(i+1), ), 
+        vector=(loca_new[i], -depth_new[i], 0.0))
+##########################################################   grouting_new   
+for i in range(len(depth_new)):
+    mdb.models['Model-1'].rootAssembly.Instance(dependent=ON, name='Grouting-'+str(i+1), 
+        part=mdb.models['Model-1'].parts['Grouting'])
+    mdb.models['Model-1'].rootAssembly.translate(instanceList=('Grouting-'+str(i+1), ), 
+        vector=(loca_new[i], -depth_new[i], 0.0))
+    
+##########################################################   shield   
+for i in range(len(depth_new)):
+    mdb.models['Model-1'].rootAssembly.Instance(dependent=ON, name='Shield-'+str(i+1), 
+        part=mdb.models['Model-1'].parts['Shield'])
+    mdb.models['Model-1'].rootAssembly.translate(instanceList=('Shield-'+str(i+1), ), 
+        vector=(loca_new[i], -depth_new[i], 0.0))
+    
+    
+##############################################################################################
+##############################################################################################  Define set
+##############################################################################################
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    42.0, -50.333333, 60.0), ), ((23.986666, -37.839999, 90.0), ), ((5.606667, 
+    -37.839999, 0.0), ), ((-4.993333, -37.839999, 0.0), ), ((-42.0, -37.839999, 
+    60.0), ), ((-42.0, -43.919999, 60.0), ), ((-42.0, -29.5, 68.499999), ), ((
+    42.0, -29.5, 36.500001), ), ((32.993333, -31.466667, 0.0), ), ((-42.0, 
+    -26.966667, 82.066666), ), ((-42.0, -26.966667, 54.833332), ), ((-42.0, 
+    -27.530868, 48.43335), ), ((-42.0, -27.466972, 41.546396), ), ((-42.0, 
+    -26.966667, 38.600001), ), ((-42.0, -27.530868, 33.533351), ), ((-42.0, 
+    -26.733639, 26.998062), ), ((-42.0, -27.466972, 26.646394), ), ((42.0, 
+    -26.966667, 8.6), ), ((42.0, -28.001053, 41.887811), ), ((42.0, -28.001053, 
+    30.816798), ), ((42.0, -28.001053, 26.98781), ), ((42.0, -29.5, 8.6), ), ((
+    -42.0, -26.733639, 41.898064), ), ((-42.0, -26.233334, 65.615194), ), ((
+    -42.0, -28.001053, 45.716798), ), ((-42.0, -24.266666, 82.066666), ), ((
+    -42.0, -25.288195, 65.167592), ), ((-42.0, -25.219004, 58.601067), ), ((
+    -42.0, -24.266666, 54.833332), ), ((-42.0, -25.144079, 45.949184), ), ((
+    -42.0, -25.144079, 48.464183), ), ((42.0, -24.266666, 8.6), ), ((42.0, 
+    -25.144079, 31.049185), ), ((42.0, -25.144079, 26.635816), ), ((42.0, 
+    -24.266666, 36.500001), ), ((-42.0, -23.985671, 59.072342), ), ((-42.0, 
+    -21.498947, 62.616796), ), ((42.0, -21.498947, 65.012187), ), ((-42.0, 
+    -25.749858, 62.45477), ), ((-42.0, -20.9, 82.066666), ), ((14.0, -20.9, 
+    0.0), ), ((-14.0, -17.233334, 90.0), ), ((14.0, -11.333333, 0.0), ), ((
+    14.0, -4.666667, 0.0), ), ((6.972429, -34.488843, 90.0), ), ((-3.627571, 
+    -34.488843, 90.0), ), ((-0.796674, -33.501517, 0.0), ), ((-14.227571, 
+    -38.271156, 0.0), ), ((-11.396674, -39.258481, 90.0), ), ((9.803326, 
+    -39.258481, 90.0), ), ), name='Set-ground')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    -42.0, -26.733639, 26.998062), ), ((42.0, -28.001053, 30.816798), ), ((
+    -42.0, -26.733639, 41.898064), ), ((-42.0, -28.001053, 45.716798), ), ((
+    -42.0, -25.144079, 45.949184), ), ((42.0, -25.144079, 31.049185), ), ((
+    -42.0, -23.985671, 59.072342), ), ((-42.0, -21.498947, 62.616796), ), ((
+    -42.0, -25.749858, 62.45477), ), ), name='Set-ground-existedall')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    -0.796674, -33.501517, 0.0), ), ((-11.396674, -39.258481, 90.0), ), ((
+    9.803326, -39.258481, 90.0), ), ), name='Set-ground-newall')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-1'].cells.findAt(
+    ((14.0, -23.174947, 30.482837), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-2'].cells.findAt(
+    ((14.0, -23.174947, 45.382837), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-3'].cells.findAt(
+    ((14.0, -20.474947, 62.282837), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-1'].cells.findAt((
+    (-10.982837, -33.454947, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-2'].cells.findAt((
+    (-0.382837, -33.454947, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-3'].cells.findAt((
+    (10.217163, -33.454947, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-1'].cells.findAt(((
+    -7.327907, -35.951742, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-2'].cells.findAt(((
+    3.272093, -35.951742, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-3'].cells.findAt(((
+    13.872093, -35.951742, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Shield-1'].cells.findAt(((
+    -7.29816, -35.947848, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Shield-2'].cells.findAt(((
+    3.30184, -35.947848, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Shield-3'].cells.findAt(((
+    13.90184, -35.947848, 60.0), ), ), name='Set-iniremove')
+    
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-1'].cells.findAt(
+    ((14.0, -23.174947, 30.482837), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-2'].cells.findAt(
+    ((14.0, -23.174947, 45.382837), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-3'].cells.findAt(
+    ((14.0, -20.474947, 62.282837), ), ), name='Set-tunnel-existedall')
+    
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-1'].cells.findAt(
+    ((14.0, -23.174947, 30.482837), )), name='Set-tunnel-existed-1')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-2'].cells.findAt(
+    ((14.0, -23.174947, 45.382837), )), name='Set-tunnel-existed-2')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_existed-3'].cells.findAt(
+    ((14.0, -20.474947, 62.282837), )), name='Set-tunnel-existed-3')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-1'].cells.findAt((
+    (-10.982837, -33.454947, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-1'].cells.findAt(((
+    -7.327907, -35.951742, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Shield-1'].cells.findAt(((
+    -7.29816, -35.947848, 60.0), ), ), name='Set-tunnel-new-1')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-2'].cells.findAt((
+    (-0.382837, -33.454947, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-2'].cells.findAt(((
+    3.272093, -35.951742, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Shield-2'].cells.findAt(((
+    3.30184, -35.947848, 60.0), ), ), name='Set-tunnel-new-2')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-3'].cells.findAt((
+    (10.217163, -33.454947, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-3'].cells.findAt(((
+    13.872093, -35.951742, 60.0), ), )+\
+    mdb.models['Model-1'].rootAssembly.instances['Shield-3'].cells.findAt(((
+    13.90184, -35.947848, 60.0), ), ), name='Set-tunnel-new-3')
+
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    -42.0, -26.733639, 26.998062), ), ((42.0, -28.001053, 30.816798), ), ((
+    42.0, -25.144079, 31.049185), ), ), name='Set-ground-existed-1')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    -42.0, -26.733639, 41.898064), ), ((-42.0, -28.001053, 45.716798), ), ((
+    -42.0, -25.144079, 45.949184), ), ), name='Set-ground-existed-2')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    -42.0, -23.985671, 59.072342), ), ((-42.0, -21.498947, 62.616796), ), ((
+    -42.0, -25.749858, 62.45477), ), ), name='Set-ground-existed-3')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    -11.396674, -39.258481, 90.0), )), name='Set-ground-new-1')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    -0.796674, -33.501517, 0.0), )), name='Set-ground-new-2')
+mdb.models['Model-1'].rootAssembly.Set(cells=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+    9.803326, -39.258481, 90.0), )), name='Set-ground-new-3')
+
+##############################################################################################
+##############################################################################################  Surface
+##############################################################################################
+##################### ground to existed
+# for i in range(len(depth_existed)):
+#     delta = 0.1
+#     depth_delta = delta
+#     loca_delta = ((d_existed/2)**2 - depth_delta**2)**0.5
+#     mdb.models['Model-1'].rootAssembly.Surface(name='Surf-ground-existed-'+str(i+1), 
+#         side2Faces=
+#         mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+#         0.0, -depth_existed[i]+depth_delta, loca_existed[i] + loca_delta), ), ((0.0, -depth_existed[i]-depth_delta, loca_existed[i] + loca_delta), 
+#         ), ((0.0, -depth_existed[i]+depth_delta, loca_existed[i] - loca_delta), ), ((0.0, -depth_existed[i]-depth_delta, loca_existed[i] - loca_delta), ), ))
+
+mdb.models['Model-1'].rootAssembly.Surface(name='Surf-ground-existed-1', 
+    side2Faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    -14.0, -27.535404, 33.071467), ), ((14.0, -28.027935, 27.421742), ), ((
+    -14.0, -25.131162, 26.945424), ), ((14.0, -27.475019, 27.100113), ), ))
+mdb.models['Model-1'].rootAssembly.Surface(name='Surf-ground-existed-2', 
+    side2Faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    -14.0, -27.535405, 47.971466), ), ((14.0, -28.027936, 42.321742), ), ((
+    14.0, -25.131161, 48.154576), ), ((14.0, -27.47502, 42.000113), ), ))
+mdb.models['Model-1'].rootAssembly.Surface(name='Surf-ground-existed-3', 
+    side2Faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    -14.0, -25.237208, 59.158711), ), ((14.0, -25.299335, 64.598616), ), ((
+    -14.0, -25.782622, 64.183224), ), ((14.0, -21.472063, 64.578257), ), ))
+    
+##################### ground to grouting of new
+for i in range(len(depth_new)):
+    delta = 0.1
+    depth_delta = delta
+    loca_delta = ((d_new_grouting/2)**2 - depth_delta**2)**0.5
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-ground-newgrouting-'+str(i+1), 
+        side2Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[i] + loca_delta, -depth_new[i]+depth_delta, 0.1), ), ((loca_new[i] + loca_delta, -depth_new[i]-depth_delta, 0.1), 
+        ), ((loca_new[i] - loca_delta, -depth_new[i]+depth_delta, 0.1), ), ((loca_new[i] - loca_delta, -depth_new[i]-depth_delta, 0.1), ), ))
+    
+    
+##################### existed to ground
+for i in range(len(depth_existed)):
+    delta = 0.1
+    depth_delta = delta
+    loca_delta = ((d_existed/2)**2 - depth_delta**2)**0.5
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-existed-ground-'+str(i+1), 
+        side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Lining_existed-'+str(i+1)].faces.findAt(((
+        0.0, -depth_existed[i]+depth_delta, loca_existed[i] + loca_delta), ), ))
+    
+    
+##################### grouting of new to ground
+for i in range(len(depth_new)):
+    delta = 0.1
+    depth_delta = delta
+    loca_delta = ((d_new_grouting/2)**2 - depth_delta**2)**0.5
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-newgrouting-ground-'+str(i+1), 
+        side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Grouting-'+str(i+1)].faces.findAt(((
+        loca_new[i] + loca_delta, -depth_new[i]+depth_delta, 0.1), ), ))
+        
+        
+##################### shield to ground
+for i in range(len(depth_new)):
+    delta = 0.1
+    depth_delta = delta
+    loca_delta = ((d_new_grouting/2)**2 - depth_delta**2)**0.5
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-shield-ground-'+str(i+1), 
+        side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Shield-'+str(i+1)].faces.findAt(((
+        loca_new[i] + loca_delta, -depth_new[i]+depth_delta, 0.1), ), ))
+    
+    
+##################### grouting to new
+for i in range(len(depth_new)):
+    delta = 0.1
+    depth_delta = delta
+    loca_delta = ((d_new/2)**2 - depth_delta**2)**0.5
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-newgrouting-new-'+str(i+1), 
+        side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Grouting-'+str(i+1)].faces.findAt(((
+        loca_new[i] + loca_delta, -depth_new[i]+depth_delta, 0.1), ), ))
+    
+    
+##################### new to grouting
+for i in range(len(depth_new)):
+    delta = 0.1
+    depth_delta = delta
+    loca_delta = ((d_new/2)**2 - depth_delta**2)**0.5
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-new-newgrouting-'+str(i+1), 
+        side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Lining_new-'+str(i+1)].faces.findAt(((
+        loca_new[i] + loca_delta, -depth_new[i]+depth_delta, 0.1), ), ))
+    
+    
+    
+##############################################################################################
+##############################################################################################  Partition
+##############################################################################################
+##################### partition new tunnel for construction
+step_len = 1.5
+num_step = int(length_new/step_len)
+for i in range(1,num_step):
+    mdb.models['Model-1'].parts['Lining_new'].DatumPointByCoordinate(coords=(0.0, 
+        0.0, step_len*i))
+
+mdb.models['Model-1'].parts['Lining_new'].DatumAxisByPrincipalAxis(
+    principalAxis=XAXIS)
+mdb.models['Model-1'].parts['Lining_new'].DatumAxisByPrincipalAxis(
+    principalAxis=YAXIS)
+mdb.models['Model-1'].parts['Lining_new'].DatumAxisByPrincipalAxis(
+    principalAxis=ZAXIS)
+
+for i in range(1,num_step):
+    mdb.models['Model-1'].parts['Lining_new'].PartitionCellByPlanePointNormal(
+        cells=mdb.models['Model-1'].parts['Lining_new'].cells.findAt(((d_new/2 - 0.0001, 
+        0.0, length_new - 0.0001), )), normal=
+        mdb.models['Model-1'].parts['Lining_new'].datums[2+num_step+2], point=
+        mdb.models['Model-1'].parts['Lining_new'].datums[2+i])
+    
+##################### partition grouting for construction
+for i in range(1,num_step):
+    mdb.models['Model-1'].parts['Grouting'].DatumPointByCoordinate(coords=(0.0, 
+        0.0, step_len*i))
+
+mdb.models['Model-1'].parts['Grouting'].DatumAxisByPrincipalAxis(
+    principalAxis=XAXIS)
+mdb.models['Model-1'].parts['Grouting'].DatumAxisByPrincipalAxis(
+    principalAxis=YAXIS)
+mdb.models['Model-1'].parts['Grouting'].DatumAxisByPrincipalAxis(
+    principalAxis=ZAXIS)
+
+for i in range(1,num_step):
+    mdb.models['Model-1'].parts['Grouting'].PartitionCellByPlanePointNormal(
+        cells=mdb.models['Model-1'].parts['Grouting'].cells.findAt(((d_new_grouting/2 - 0.0001, 
+        0.0, length_new - 0.0001), )), normal=
+        mdb.models['Model-1'].parts['Grouting'].datums[2+num_step+2], point=
+        mdb.models['Model-1'].parts['Grouting'].datums[2+i])
+    
+##################### partition shield for construction
+for i in range(1,num_step):
+    mdb.models['Model-1'].parts['Shield'].DatumPointByCoordinate(coords=(0.0, 
+        0.0, step_len*i))
+
+mdb.models['Model-1'].parts['Shield'].DatumAxisByPrincipalAxis(
+    principalAxis=XAXIS)
+mdb.models['Model-1'].parts['Shield'].DatumAxisByPrincipalAxis(
+    principalAxis=YAXIS)
+mdb.models['Model-1'].parts['Shield'].DatumAxisByPrincipalAxis(
+    principalAxis=ZAXIS)
+
+for i in range(1,num_step):
+    mdb.models['Model-1'].parts['Shield'].PartitionCellByPlanePointNormal(
+        cells=mdb.models['Model-1'].parts['Shield'].cells.findAt(((d_new_grouting/2 - 0.0001, 
+        0.0, length_new - 0.0001), )), normal=
+        mdb.models['Model-1'].parts['Shield'].datums[2+num_step+2], point=
+        mdb.models['Model-1'].parts['Shield'].datums[2+i])
+    
+
+##############################################################################################
+##############################################################################################  Step
+##############################################################################################
+mdb.models['Model-1'].GeostaticStep(matrixSolver=DIRECT, matrixStorage=
+    UNSYMMETRIC, maxInc=1.0, minInc=1e-05, name='Geostatic', previous='Initial'
+    , timeIncrementationMethod=AUTOMATIC, utol=1e-05)
+mdb.models['Model-1'].SoilsStep(cetol=0.1, initialInc=600.0, matrixSolver=
+    DIRECT, matrixStorage=UNSYMMETRIC, maxInc=600.0, maxNumInc=10000, 
+    minInc=6e-05, name='ex-existedtunnel', previous='Geostatic', timePeriod=600.0, utol=
+    2000.0)
+        
+        
+##############################################################################################
+##############################################################################################  Interaction
+##############################################################################################
+for i in range(len(depth_existed)):
+    mdb.models['Model-1'].Tie(adjust=ON, main=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-ground-existed-' + str(i+1)], name=
+    'Constraint-ground-existed-' + str(i+1), positionToleranceMethod=COMPUTED, secondary=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-existed-ground-'+str(i+1)], 
+    thickness=ON, tieRotations=ON)
+    
+for i in range(len(depth_new)):
+    mdb.models['Model-1'].Tie(adjust=ON, main=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-ground-newgrouting-'+str(i+1)], name=
+    'Constraint-ground-newgrouting-' + str(i+1), positionToleranceMethod=COMPUTED, secondary=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-newgrouting-ground-'+str(i+1)], 
+    thickness=ON, tieRotations=ON)
+    
+for i in range(len(depth_new)):
+    mdb.models['Model-1'].Tie(adjust=ON, main=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-new-newgrouting-'+str(i+1)], name=
+    'Constraint-newgrouting-new-' + str(i+1), positionToleranceMethod=COMPUTED, secondary=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-newgrouting-new-'+str(i+1)], 
+    thickness=ON, tieRotations=ON)
+    
+for i in range(len(depth_new)):
+    mdb.models['Model-1'].Tie(adjust=ON, main=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-ground-newgrouting-'+str(i+1)], name=
+    'Constraint-ground-shield-' + str(i+1), positionToleranceMethod=COMPUTED, secondary=
+    mdb.models['Model-1'].rootAssembly.surfaces['Surf-shield-ground-'+str(i+1)], 
+    thickness=ON, tieRotations=ON)
+    
+    
+##############################################################################################
+##############################################################################################  Rotation
+##############################################################################################
+Rotation_list = ['Ground-1',]
+for i in range(len(depth_existed)):
+    Rotation_list.append('Lining_existed-'+str(i+1))
+for i in range(len(depth_new)):
+    Rotation_list.append('Lining_new-'+str(i+1))
+for i in range(len(depth_new)):
+    Rotation_list.append('Grouting-'+str(i+1))
+for i in range(len(depth_new)):
+    Rotation_list.append('Shield-'+str(i+1))
+Rotation_list = tuple(Rotation_list)
+
+mdb.models['Model-1'].rootAssembly.rotate(angle=90.0, axisDirection=(10.0, 0.0, 
+    0.0), axisPoint=(0.0, 0.0, 0.0), instanceList=Rotation_list)
+
+
+##############################################################################################
+##############################################################################################  Load
+##############################################################################################
+mdb.models['Model-1'].Gravity(comp3=-9.8, createStepName='Geostatic', 
+    distributionType=UNIFORM, field='', name='Gravity')
+
+############# stress predefine field for MCC
+
+depth_soil_forload = [0.0, 7.0, 13.5, 21.8, 25.5, 32.0, 45.5, 60.0]
+thickness_soil = []
+for i in range(len(depth_soil_forload)-1):
+    thickness_soil.append(depth_soil_forload[i+1] - depth_soil_forload[i])
+soil_list = ['soilnum2', 'soilnum3', 'soilnum4', 'soilnum5_1', 'soilnum5_2', 'soilnum5_3', 'soilnum5_3a']
+# density_list = [1790.0, 1730.0, 1690.0, 1770.0, 1810.0, 1810.0, 1830.0]
+k0_list = [0.42857, 0.666667, 0.666667, 0.666667, 0.666667, 0.666667, 0.666667]
+voidraio_list = [0.996, 1.184, 1.362, 1.1, 0.925, 1.1, 0.905]
+accumulate_stress_list = [0,]
+for i in range(len(density_list)):
+    accumulate_stress_list.append(accumulate_stress_list[-1] + thickness_soil[i] * density_list[i])
+    
+    
+for i in range(len(soil_list)):
+    mdb.models['Model-1'].GeostaticStress(lateralCoeff1=k0_list[i], lateralCoeff2=None, 
+        name='Predefined Field-geostress-'+soil_list[i], region=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].sets['Set-'+soil_list[i]]
+        , stressMag1=-accumulate_stress_list[i], stressMag2=-accumulate_stress_list[i+1], vCoord1=-depth_soil_forload[i], vCoord2=-depth_soil_forload[i+1])
+
+
+'''mdb.models['Model-1'].rootAssembly.Set(edges=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].edges.findAt(((
+    42.0, -22.5, 0.0), ), ((21.0, 0.0, 0.0), ), ((-42.0, -22.5, 0.0), ), ((
+    -21.0, -90.0, 0.0), ), ), faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    -14.0, -60.0, 0.0), )), name='Set-porepressure', vertices=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].vertices.findAt(((
+    42.0, 0.0, 0.0), ), ((42.0, -90.0, 0.0), ), ((-42.0, 0.0, 0.0), ), ((-42.0, 
+    -90.0, 0.0), ), ))'''
+mdb.models['Model-1'].rootAssembly.Set(faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    -14.0, -30.0, -13.5), )), name='Set-porepressure')
+mdb.models['Model-1'].PorePressureBC(createStepName='Initial', 
+    distributionType=UNIFORM, fieldName='', magnitude=0.0, name=
+    'BC-porepressure', region=
+    mdb.models['Model-1'].rootAssembly.sets['Set-porepressure'])
+
+for i in range(len(voidraio_list)):
+    mdb.models['Model-1'].VoidsRatio(distributionType=UNIFORM, name=
+        'Predefined Field-voidraio'+soil_list[i], region=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].sets['Set-'+soil_list[i]], 
+        variation=CONSTANT_RATIO, voidsRatio1=voidraio_list[i])
+    
+
+##############################################################################################
+##############################################################################################  Interaction
+##############################################################################################
+
+mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+    'Geostatic', includeStrain=False, name='Int-iniremove', region=
+    mdb.models['Model-1'].rootAssembly.sets['Set-iniremove'])
+
+
+'''set existed tunnel'''
+mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-removesoil-existed-1', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-ground-existed-1'])
+mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-removesoil-existed-2', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-ground-existed-2'])
+mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-removesoil-existed-3', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-ground-existed-3'])
+mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-add-tunnel-existed-1', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-tunnel-existed-1'])
+mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-add-tunnel-existed-2', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-tunnel-existed-2'])
+mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-add-tunnel-existed-3', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-tunnel-existed-3'])
+
+
+mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-removesoil-new-1', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-ground-new-1'])
+mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-add-tunnel-new-1', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-tunnel-new-1'])
+mdb.models['Model-1'].ModelChange(activeInStep=False, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-removesoil-new-3', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-ground-new-3'])
+mdb.models['Model-1'].ModelChange(activeInStep=True, createStepName=
+    'ex-existedtunnel', includeStrain=False, name='Int-add-tunnel-new-3', 
+    region=mdb.models['Model-1'].rootAssembly.sets['Set-tunnel-new-3'])
+
+################################### face partition of existed tunnel: "+" shape
+mdb.models['Model-1'].ConstrainedSketch(gridSpacing=3.04, name='__profile__', 
+    sheetSize=121.92, transform=
+    mdb.models['Model-1'].parts['Ground'].MakeSketchTransform(
+    sketchPlane=mdb.models['Model-1'].parts['Ground'].faces.findAt((42.0, 
+    -28.001053, 30.816798), ), sketchPlaneSide=SIDE1, 
+    sketchUpEdge=mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, 
+    -24.575, 25.8), ), sketchOrientation=RIGHT, origin=(42.0, -28.397679, 
+    30.1)))
+mdb.models['Model-1'].parts['Ground'].projectReferencesOntoSketch(filter=
+    COPLANAR_EDGES, sketch=mdb.models['Model-1'].sketches['__profile__'])
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-31.8, 9.297679), 
+    point2=(-31.8, 0.697678999987662))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-31.8, 
+    4.997679))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-31.8, 
+    4.997679), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-27.93, 
+    9.297679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-31.8, 
+    4.997679))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-27.93, 
+    9.297679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-31.8, 
+    4.997679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    9.297679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-27.93, 
+    9.297679))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    9.297679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-27.93, 
+    9.297679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-27.5, 
+    9.297679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-36.1, 
+    9.297679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    9.297679))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-27.5, 
+    9.297679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-36.1, 
+    9.297679), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    9.297679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    0.697679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-35.67, 
+    0.697679))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    0.697678999987662), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-35.67, 
+    0.697679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-36.1, 
+    0.697679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-27.5, 
+    0.697679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    0.697679))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-36.1, 
+    0.697679000000001), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-27.5, 
+    0.697679000000001), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-31.8, 
+    0.697678999987662), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-31.8, 4.997679), 
+    point2=(-36.1, 4.997679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-33.95, 
+    4.997679))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-33.95, 
+    4.997679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-36.1, 
+    4.997679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-36.1, 
+    4.747679))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-36.1, 
+    4.997679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-36.1, 
+    4.747679), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-31.8, 4.997679), 
+    point2=(-27.5, 4.997679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-29.65, 
+    4.997679))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-29.65, 
+    4.997679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-27.5, 
+    4.997679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-27.5, 
+    4.747679))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-27.5, 
+    4.997679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-27.5, 
+    4.747679), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-14.9, 6.597679), 
+    point2=(-14.9, -2.00232099998905))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.9, 
+    2.297679))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.9, 
+    2.297679), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-11.03, 
+    6.597679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.9, 
+    2.297679))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-11.03, 
+    6.597679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.9, 
+    2.297679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    6.597679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-11.03, 
+    6.597679))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    6.597679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-11.03, 
+    6.597679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    6.597679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-19.2, 
+    6.597679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    6.597679))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    6.597679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-19.2, 
+    6.597679), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    6.597679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-18.77, 
+    -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    -2.00232099998905), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-18.77, 
+    -2.002321), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-19.2, 
+    -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-19.2, 
+    -2.002321), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    -2.002321), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.9, 
+    -2.00232099998905), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(0.0, 6.597679), 
+    point2=(0.0, -2.00232099998905))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 2.297679))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 
+    2.297679), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.87, 6.597679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 2.297679))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.87, 
+    6.597679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 
+    2.297679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 6.597679))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.87, 6.597679))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 
+    6.597679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.87, 
+    6.597679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.3, 6.597679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.3, 6.597679))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 6.597679))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.3, 
+    6.597679), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.3, 
+    6.597679), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 
+    6.597679), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.87, 
+    -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 
+    -2.00232099998905), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.87, 
+    -2.002321), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.3, 
+    -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.3, -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, -2.002321))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.3, 
+    -2.002321), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.3, 
+    -2.002321), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 
+    -2.00232099998905), ))
+mdb.models['Model-1'].parts['Ground'].PartitionFaceBySketch(faces=
+    mdb.models['Model-1'].parts['Ground'].faces.findAt(((42.0, -28.001053, 
+    30.816798), ), ((42.0, -28.001053, 26.98781), ), ((42.0, -28.001053, 
+    45.716798), ), ((42.0, -28.001053, 41.887811), ), ((42.0, -24.266666, 
+    60.937943), ), ((42.0, -25.219004, 58.601067), ), ((42.0, -25.288195, 
+    65.167592), ), ((42.0, -25.144079, 45.949184), ), ((42.0, -26.797534, 
+    31.018351), ), ((42.0, -25.144079, 48.464183), ), ((42.0, -21.498947, 
+    62.616796), ), ((42.0, -21.498947, 65.012187), ), ((42.0, -26.233334, 
+    65.615194), ), ((42.0, -25.144079, 26.635816), ), ((42.0, -25.144079, 
+    31.049185), ), ((42.0, -26.797534, 45.918351), ), ((42.0, -25.749858, 
+    62.45477), ), ), sketch=mdb.models['Model-1'].sketches['__profile__'], 
+    sketchUpEdge=mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, 
+    -24.575, 25.8), ))
+del mdb.models['Model-1'].sketches['__profile__']
+
+
+
+
+
+################################### cell partition of existed tunnel: "+" shape
+mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((42.0, -26.986239, 
+    61.581584), ), ((42.0, -23.215276, 65.51771), ), ((42.0, -23.215276, 
+    58.282286), ), ((42.0, -23.215276, 59.715621), ), ((42.0, -20.735205, 
+    62.282215), ), ((42.0, -19.835206, 61.517787), ), ((42.0, -26.252906, 
+    61.581584), ), ), edges=(
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -23.4, 58.35), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -19.35, 61.9), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -23.4, 65.95), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -20.525, 61.9), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -23.4, 
+    64.375), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, 
+    -23.925, 61.9), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((
+    42.0, -22.2, 61.9), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((
+    42.0, -23.4, 61.075), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -25.8, 61.9), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -26.95, 61.9), ))
+    , line=mdb.models['Model-1'].parts['Ground'].edges.findAt((21.0, -19.1, 
+    57.6), ), sense=FORWARD)
+mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((42.0, -29.664794, 
+    45.382214), ), ((-42.0, -26.733639, 41.898064), ), ((-42.0, -28.001053, 
+    45.716798), ), ((-42.0, -25.144079, 45.949184), ), ((42.0, -22.532226, 
+    44.625924), ), ), edges=(
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -29.65, 45.0), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -28.125, 45.0), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -26.05, 45.0), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -22.05, 45.0), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -23.475, 
+    45.0), )), line=mdb.models['Model-1'].parts['Ground'].edges.findAt((21.0, 
+    -21.8, 40.7), ), sense=FORWARD)
+mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((-42.0, -26.733639, 
+    26.998062), ), ((-42.0, -28.001053, 30.816798), ), ((42.0, -29.664794, 
+    29.717786), ), ((-42.0, -25.144079, 31.049185), ), ((42.0, -22.532226, 
+    29.725924), ), ), edges=(
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -29.65, 30.1), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -28.125, 30.1), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -26.05, 30.1), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -23.475, 
+    30.1), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((42.0, -22.05, 
+    30.1), )), line=mdb.models['Model-1'].parts['Ground'].edges.findAt((21.0, 
+    -21.8, 25.8), ), sense=FORWARD)
+
+
+################################### face partition of new tunnel: "+" shape
+mdb.models['Model-1'].ConstrainedSketch(gridSpacing=3.35, name='__profile__', 
+    sheetSize=134.24, transform=
+    mdb.models['Model-1'].parts['Ground'].MakeSketchTransform(
+    sketchPlane=mdb.models['Model-1'].parts['Ground'].faces.findAt((-14.227571, 
+    -38.271156, 0.0), ), sketchPlaneSide=SIDE1, 
+    sketchUpEdge=mdb.models['Model-1'].parts['Ground'].edges.findAt((-14.98, 
+    -38.57, 0.0), ), sketchOrientation=RIGHT, origin=(-10.6, -36.38, 0.0)))
+mdb.models['Model-1'].parts['Ground'].projectReferencesOntoSketch(filter=
+    COPLANAR_EDGES, sketch=mdb.models['Model-1'].sketches['__profile__'])
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(0.0, 4.38), point2=(
+    0.0, 3.37999999988824))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 3.88))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 3.88), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.942, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 3.88))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.942, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, 3.88), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.942, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 4.38), 
+    ), entity2=mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((
+    3.942, 4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 4.38), 
+    ), entity2=mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((
+    -4.38, 4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 4.38), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 3.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 
+    3.37999999988824), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.38, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(4.38, 0.0), point2=(
+    3.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.88, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.88, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((4.38, -3.942))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.88, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((4.38, 
+    -3.942), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.88, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((4.38, -3.942))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 0.0), 
+    ), entity2=mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((
+    4.38, -3.942), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 4.38), 
+    ), midpoint=mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((
+    4.38, 0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(0.0, -4.38), point2=
+    (0.0, -3.37999999988824))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, -3.88))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, -3.88), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.942, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, -3.88))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.942, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((0.0, -3.88), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.942, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, -4.38), 
+    ), entity2=mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((
+    -3.942, -4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((4.38, 
+    -4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, -4.38), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, -3.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((0.0, 
+    -3.37999999988824), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.38, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-4.38, 0.0), point2=
+    (-3.37999999988824, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.88, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.88, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-4.38, 3.942))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.88, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-4.38, 
+    3.942), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-3.88, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-4.38, 3.942))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 0.0), 
+    ), entity2=mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((
+    -4.38, 3.942), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 
+    -4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-4.38, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-3.38, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.214571, 
+    1.044477))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((
+    -3.37999999988824, 0.0), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((3.214571, 
+    1.044477), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-6.22, 0.0), point2=
+    (-7.22, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.72, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.72, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.22, -3.942))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.72, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.22, 
+    -3.942), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.72, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.22, -3.942))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 0.0), 
+    ), entity2=mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((
+    -6.22, -3.942), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 
+    4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 0.0), 
+    ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-10.6, 4.38), 
+    point2=(-10.6, 3.37999999988824))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, 3.88))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, 
+    3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.658, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, 3.88))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.658, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, 
+    3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.658, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-6.658, 
+    4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 
+    4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 3.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-13.98, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    3.37999999988824), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-13.98, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-14.98, 0.0), 
+    point2=(-13.98, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.48, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.48, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.98, 3.942))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.48, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.98, 
+    3.942), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.48, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.98, 3.942))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 
+    0.0), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.98, 
+    3.942), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 
+    -4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-13.98, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-7.385429, 
+    1.044477))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-13.98, 
+    0.0), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-7.385429, 
+    1.044477), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-10.6, -4.38), 
+    point2=(-10.6, -3.37999999988824))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, -3.88))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, 
+    -3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.542, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, -3.88))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.542, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-10.6, 
+    -3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.542, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-14.542, 
+    -4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-14.98, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-6.22, 
+    -4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    -4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, -3.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-7.385429, 
+    1.044477))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-10.6, 
+    -3.37999999988824), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-7.385429, 
+    1.044477), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-21.2, 4.38), 
+    point2=(-21.2, 3.37999999988824))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, 3.88))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, 
+    3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.258, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, 3.88))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.258, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, 
+    3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.258, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.258, 
+    4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 
+    4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 
+    4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 3.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-24.58, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 
+    3.37999999988824), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-24.58, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-16.82, 0.0), 
+    point2=(-17.82, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.32, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.32, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-16.82, -3.942))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.32, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-16.82, 
+    -3.942), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.32, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-16.82, -3.942))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 
+    0.0), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-16.82, 
+    -3.942), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 
+    4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-25.58, 0.0), 
+    point2=(-24.5799999998417, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.08, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].HorizontalConstraint(
+    addUndoState=False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.08, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.58, 3.942))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.08, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.58, 
+    3.942), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.08, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.58, 3.942))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 
+    0.0), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.58, 
+    3.942), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 
+    4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 
+    -4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 
+    0.0), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-24.58, 0.0))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.985429, 
+    1.044477))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((
+    -24.5799999998417, 0.0), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.985429, 
+    1.044477), ))
+mdb.models['Model-1'].sketches['__profile__'].Line(point1=(-21.2, -4.38), 
+    point2=(-21.2, -3.37999999988824))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, -3.88))
+mdb.models['Model-1'].sketches['__profile__'].VerticalConstraint(addUndoState=
+    False, entity=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, 
+    -3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.142, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, -3.88))
+mdb.models['Model-1'].sketches['__profile__'].PerpendicularConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.142, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-21.2, 
+    -3.88), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.142, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-25.142, 
+    -4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, -4.38))
+mdb.models['Model-1'].sketches['__profile__'].EqualDistanceConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-25.58, 
+    -4.38), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-16.82, 
+    -4.38), ), midpoint=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 
+    -4.38), ))
+mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, -3.38))
+mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.985429, 
+    1.044477))
+mdb.models['Model-1'].sketches['__profile__'].CoincidentConstraint(
+    addUndoState=False, entity1=
+    mdb.models['Model-1'].sketches['__profile__'].vertices.findAt((-21.2, 
+    -3.37999999988824), ), entity2=
+    mdb.models['Model-1'].sketches['__profile__'].geometry.findAt((-17.985429, 
+    1.044477), ))
+mdb.models['Model-1'].parts['Ground'].PartitionFaceBySketch(faces=
+    mdb.models['Model-1'].parts['Ground'].faces.findAt(((-14.227571, 
+    -38.271156, 0.0), ), ((-3.627571, -38.271156, 0.0), ), ((6.972429, 
+    -38.271156, 0.0), ), ), sketch=
+    mdb.models['Model-1'].sketches['__profile__'], sketchUpEdge=
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((-14.98, -38.57, 0.0), 
+    ))
+del mdb.models['Model-1'].sketches['__profile__']
+
+
+
+
+
+################################### cell partition of existed tunnel: "+" shape
+mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((6.972429, -34.488843, 
+    90.0), )), edges=(mdb.models['Model-1'].parts['Ground'].edges.findAt((6.47, 
+    -36.38, 0.0), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((10.6, 
+    -40.51, 0.0), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((10.6, 
+    -32.25, 0.0), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((14.73, 
+    -36.38, 0.0), )), line=mdb.models['Model-1'].parts['Ground'].edges.findAt((
+    6.22, -32.0, 22.5), ), sense=FORWARD)
+mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((-3.627571, -34.488843, 
+    90.0), )), edges=(mdb.models['Model-1'].parts['Ground'].edges.findAt((
+    -4.13, -36.38, 0.0), ), mdb.models['Model-1'].parts['Ground'].edges.findAt(
+    (0.0, -40.51, 0.0), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((
+    0.0, -32.25, 0.0), ), mdb.models['Model-1'].parts['Ground'].edges.findAt((
+    4.13, -36.38, 0.0), )), line=
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((-4.38, -32.0, 22.5), ), 
+    sense=FORWARD)
+mdb.models['Model-1'].parts['Ground'].PartitionCellByExtrudeEdge(cells=
+    mdb.models['Model-1'].parts['Ground'].cells.findAt(((-14.227571, 
+    -34.488843, 90.0), )), edges=(
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((-10.6, -32.25, 0.0), ), 
+    mdb.models['Model-1'].parts['Ground'].edges.findAt((-14.73, -36.38, 0.0), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((-6.47, -36.38, 0.0), 
+    ), mdb.models['Model-1'].parts['Ground'].edges.findAt((-10.6, -40.51, 0.0), 
+    )), line=mdb.models['Model-1'].parts['Ground'].edges.findAt((-14.98, -32.0, 
+    22.5), ), sense=FORWARD)
+
+
+for i in range(1,60):
+    mdb.models['Model-1'].parts['Ground'].DatumPointByCoordinate(coords=(0.0, 0.0, 
+        1.5*i))
+
+
+start_index = 52
+for i in range(start_index,start_index + 59):
+    mdb.models['Model-1'].parts['Ground'].PartitionCellByPlanePointNormal(cells=
+        mdb.models['Model-1'].parts['Ground'].cells.findAt(((loca_new[0], -depth_new[0], 
+        length_new - 0.01), ), ((loca_new[1], -depth_new[1], 
+        length_new - 0.01), ), ((loca_new[2], -depth_new[2], 
+        length_new - 0.01), )), normal = mdb.models['Model-1'].parts['Ground'].edges.findAt((
+        -42.0, 0.0, 22.5), ),point=
+        mdb.models['Model-1'].parts['Ground'].datums[i])
+
+    
+####### new tunnel: longitudinal 1.5m seed
+mdb.models['Model-1'].parts['Ground'].seedPart(deviationFactor=0.1, 
+    minSizeFactor=0.1, size=2.0)
+mdb.models['Model-1'].parts['Ground'].seedEdgeBySize(constraint=FINER, 
+    deviationFactor=0.1, edges=
+    mdb.models['Model-1'].parts['Ground'].edges.findAt(((-10.6, -32.0, 67.5), 
+    ), ((-10.6, -33.0, 67.5), ), ((-6.22, -36.38, 67.5), ), ((-7.22, -36.38, 
+    67.5), ), ((-14.98, -36.38, 67.5), ), ((-13.98, -36.38, 67.5), ), ((-10.6, 
+    -40.76, 67.5), ), ((-10.6, -39.76, 67.5), ), ((-14.98, -32.0, 22.5), ), ((
+    -6.22, -32.0, 22.5), ), ((-14.98, -40.76, 22.5), ), ((-6.22, -40.76, 22.5), 
+    ), ((-4.38, -36.38, 67.5), ), ((-3.38, -36.38, 67.5), ), ((0.0, -32.0, 
+    67.5), ), ((0.0, -33.0, 67.5), ), ((0.0, -40.76, 67.5), ), ((0.0, -39.76, 
+    67.5), ), ((4.38, -36.38, 67.5), ), ((3.38, -36.38, 67.5), ), ((-4.38, 
+    -40.76, 22.5), ), ((-4.38, -32.0, 22.5), ), ((4.38, -40.76, 22.5), ), ((
+    4.38, -32.0, 22.5), ), ((6.22, -36.38, 67.5), ), ((7.22, -36.38, 67.5), ), 
+    ((10.6, -32.0, 67.5), ), ((10.6, -33.0, 67.5), ), ((10.6, -40.76, 67.5), ), 
+    ((10.6, -39.76, 67.5), ), ((14.98, -36.38, 67.5), ), ((13.98, -36.38, 
+    67.5), ), ((6.22, -40.76, 22.5), ), ((6.22, -32.0, 22.5), ), ((14.98, 
+    -40.76, 22.5), ), ((14.98, -32.0, 22.5), ), ), minSizeFactor=0.1, size=1.5)
+mdb.models['Model-1'].parts['Ground'].seedEdgeByNumber(constraint=FINER, edges=
+    mdb.models['Model-1'].parts['Ground'].edges.findAt(((-11.89347, -39.502713, 
+    0.0), ), ((-11.89347, -39.502713, 90.0), ), ((-7.477287, -37.67347, 90.0), 
+    ), ((-7.477287, -37.67347, 0.0), ), ((-13.722713, -35.08653, 0.0), ), ((
+    -13.722713, -35.08653, 90.0), ), ((3.122713, -37.67347, 0.0), ), ((
+    3.122713, -37.67347, 90.0), ), ((1.29347, -33.257287, 90.0), ), ((1.29347, 
+    -33.257287, 0.0), ), ((-1.29347, -39.502713, 0.0), ), ((-1.29347, 
+    -39.502713, 90.0), ), ((13.722713, -37.67347, 0.0), ), ((13.722713, 
+    -37.67347, 90.0), ), ((11.89347, -33.257287, 90.0), ), ((11.89347, 
+    -33.257287, 0.0), ), ((9.30653, -39.502713, 0.0), ), ((9.30653, -39.502713, 
+    90.0), ), ((-9.30653, -33.257287, 0.0), ), ((-3.122713, -35.08653, 0.0), ), 
+    ((7.477287, -35.08653, 0.0), ), ((7.477287, -35.08653, 90.0), ), ((
+    -3.122713, -35.08653, 90.0), ), ((-9.30653, -33.257287, 90.0), ), ), 
+    number=4)
+mdb.models['Model-1'].parts['Ground'].seedEdgeByNumber(constraint=FINER, edges=
+    mdb.models['Model-1'].parts['Ground'].edges.findAt(((-42.0, -20.216192, 
+    62.767968), ), ((42.0, -21.097213, 59.53628), ), ((-42.0, -21.097213, 
+    59.53628), ), ((42.0, -20.216192, 62.767968), ), ), number=4)
+
+mdb.models['Model-1'].parts['Ground'].generateMesh()
+
+mdb.models['Model-1'].parts['Ground'].setElementType(elemTypes=(ElemType(
+    elemCode=C3D8P, elemLibrary=STANDARD), ElemType(elemCode=C3D6P, 
+    elemLibrary=STANDARD), ElemType(elemCode=C3D4P, elemLibrary=STANDARD)), 
+    regions=(mdb.models['Model-1'].parts['Ground'].cells.findAt(((10.161425, 
+    -39.730921, 88.0), ), ((-11.038576, -39.730921, 88.0), ), ((-0.796674, 
+    -39.258481, 90.0), ), ((10.161425, -39.730921, 86.5), ), ((-11.038576, 
+    -39.730921, 86.5), ), ((0.438575, -33.029079, 86.5), ), ((10.161425, 
+    -39.730921, 85.0), ), ((-11.038576, -39.730921, 85.0), ), ((0.438575, 
+    -33.029079, 85.0), ), ((11.038576, -33.029079, 83.5), ), ((-10.161425, 
+    -33.029079, 83.5), ), ((0.438575, -33.029079, 88.0), ), ((10.161425, 
+    -39.730921, 82.0), ), ((-11.038576, -39.730921, 82.0), ), ((-0.438576, 
+    -39.730921, 83.5), ), ((11.038576, -33.029079, 80.5), ), ((-10.161425, 
+    -33.029079, 80.5), ), ((-0.438576, -39.730921, 80.5), ), ((10.161425, 
+    -39.730921, 79.0), ), ((-11.038576, -39.730921, 79.0), ), ((0.438575, 
+    -33.029079, 79.0), ), ((11.038576, -33.029079, 77.5), ), ((-10.161425, 
+    -33.029079, 77.5), ), ((0.438575, -33.029079, 82.0), ), ((10.161425, 
+    -39.730921, 76.0), ), ((-11.038576, -39.730921, 76.0), ), ((-0.438576, 
+    -39.730921, 77.5), ), ((11.038576, -33.029079, 74.5), ), ((-10.161425, 
+    -33.029079, 74.5), ), ((-0.438576, -39.730921, 74.5), ), ((10.161425, 
+    -39.730921, 73.0), ), ((-11.038576, -39.730921, 73.0), ), ((0.438575, 
+    -33.029079, 73.0), ), ((11.038576, -33.029079, 71.5), ), ((-10.161425, 
+    -33.029079, 71.5), ), ((0.438575, -33.029079, 76.0), ), ((10.161425, 
+    -39.730921, 70.0), ), ((-11.038576, -39.730921, 70.0), ), ((-0.438576, 
+    -39.730921, 71.5), ), ((11.038576, -33.029079, 68.5), ), ((-10.161425, 
+    -33.029079, 68.5), ), ((-0.438576, -39.730921, 68.5), ), ((10.161425, 
+    -39.730921, 67.0), ), ((-11.038576, -39.730921, 67.0), ), ((0.438575, 
+    -33.029079, 67.0), ), ((11.038576, -33.029079, 65.5), ), ((-10.161425, 
+    -33.029079, 65.5), ), ((0.438575, -33.029079, 70.0), ), ((10.161425, 
+    -39.730921, 64.0), ), ((-11.038576, -39.730921, 64.0), ), ((-0.438576, 
+    -39.730921, 65.5), ), ((11.038576, -33.029079, 62.5), ), ((-10.161425, 
+    -33.029079, 62.5), ), ((-0.438576, -39.730921, 62.5), ), ((10.161425, 
+    -39.730921, 61.0), ), ((-11.038576, -39.730921, 61.0), ), ((0.438575, 
+    -33.029079, 61.0), ), ((11.038576, -33.029079, 59.5), ), ((-10.161425, 
+    -33.029079, 59.5), ), ((0.438575, -33.029079, 64.0), ), ((10.161425, 
+    -39.730921, 58.0), ), ((-11.038576, -39.730921, 58.0), ), ((-0.438576, 
+    -39.730921, 59.5), ), ((11.038576, -33.029079, 56.5), ), ((-10.161425, 
+    -33.029079, 56.5), ), ((-0.438576, -39.730921, 56.5), ), ((10.161425, 
+    -39.730921, 55.0), ), ((-11.038576, -39.730921, 55.0), ), ((0.438575, 
+    -33.029079, 55.0), ), ((11.038576, -33.029079, 53.5), ), ((-10.161425, 
+    -33.029079, 53.5), ), ((0.438575, -33.029079, 58.0), ), ((10.161425, 
+    -39.730921, 52.0), ), ((-11.038576, -39.730921, 52.0), ), ((-0.438576, 
+    -39.730921, 53.5), ), ((11.038576, -33.029079, 50.5), ), ((-10.161425, 
+    -33.029079, 50.5), ), ((-0.438576, -39.730921, 50.5), ), ((10.161425, 
+    -39.730921, 49.0), ), ((-11.038576, -39.730921, 49.0), ), ((0.438575, 
+    -33.029079, 49.0), ), ((11.038576, -33.029079, 47.5), ), ((-10.161425, 
+    -33.029079, 47.5), ), ((0.438575, -33.029079, 52.0), ), ((10.161425, 
+    -39.730921, 46.0), ), ((-11.038576, -39.730921, 46.0), ), ((-0.438576, 
+    -39.730921, 47.5), ), ((11.038576, -33.029079, 44.5), ), ((-10.161425, 
+    -33.029079, 44.5), ), ((-0.438576, -39.730921, 44.5), ), ((10.161425, 
+    -39.730921, 43.0), ), ((-11.038576, -39.730921, 43.0), ), ((0.438575, 
+    -33.029079, 43.0), ), ((11.038576, -33.029079, 41.5), ), ((-10.161425, 
+    -33.029079, 41.5), ), ((0.438575, -33.029079, 46.0), ), ((10.161425, 
+    -39.730921, 40.0), ), ((-11.038576, -39.730921, 40.0), ), ((-0.438576, 
+    -39.730921, 41.5), ), ((11.038576, -33.029079, 38.5), ), ((-10.161425, 
+    -33.029079, 38.5), ), ((-0.438576, -39.730921, 38.5), ), ((10.161425, 
+    -39.730921, 37.0), ), ((-11.038576, -39.730921, 37.0), ), ((0.438575, 
+    -33.029079, 37.0), ), ((11.038576, -33.029079, 35.5), ), ((-10.161425, 
+    -33.029079, 35.5), ), ((0.438575, -33.029079, 40.0), ), ((10.161425, 
+    -39.730921, 34.0), ), ((-11.038576, -39.730921, 34.0), ), ((-0.438576, 
+    -39.730921, 35.5), ), ((11.038576, -33.029079, 32.5), ), ((-10.161425, 
+    -33.029079, 32.5), ), ((-0.438576, -39.730921, 32.5), ), ((10.161425, 
+    -39.730921, 31.0), ), ((-11.038576, -39.730921, 31.0), ), ((0.438575, 
+    -33.029079, 31.0), ), ((11.038576, -33.029079, 29.5), ), ((-10.161425, 
+    -33.029079, 29.5), ), ((0.438575, -33.029079, 34.0), ), ((10.161425, 
+    -39.730921, 28.0), ), ((-11.038576, -39.730921, 28.0), ), ((-0.438576, 
+    -39.730921, 29.5), ), ((11.038576, -33.029079, 26.5), ), ((-10.161425, 
+    -33.029079, 26.5), ), ((-0.438576, -39.730921, 26.5), ), ((10.161425, 
+    -39.730921, 25.0), ), ((-11.038576, -39.730921, 25.0), ), ((0.438575, 
+    -33.029079, 25.0), ), ((11.038576, -33.029079, 23.5), ), ((-10.161425, 
+    -33.029079, 23.5), ), ((0.438575, -33.029079, 28.0), ), ((10.161425, 
+    -39.730921, 22.0), ), ((-11.038576, -39.730921, 22.0), ), ((-0.438576, 
+    -39.730921, 23.5), ), ((11.038576, -33.029079, 20.5), ), ((-10.161425, 
+    -33.029079, 20.5), ), ((-0.438576, -39.730921, 20.5), ), ((10.161425, 
+    -39.730921, 19.0), ), ((-11.038576, -39.730921, 19.0), ), ((0.438575, 
+    -33.029079, 19.0), ), ((11.038576, -33.029079, 17.5), ), ((-10.161425, 
+    -33.029079, 17.5), ), ((0.438575, -33.029079, 22.0), ), ((10.161425, 
+    -39.730921, 16.0), ), ((-11.038576, -39.730921, 16.0), ), ((-0.438576, 
+    -39.730921, 17.5), ), ((11.038576, -33.029079, 14.5), ), ((-10.161425, 
+    -33.029079, 14.5), ), ((-0.438576, -39.730921, 14.5), ), ((10.161425, 
+    -39.730921, 13.0), ), ((-11.038576, -39.730921, 13.0), ), ((0.438575, 
+    -33.029079, 13.0), ), ((11.038576, -33.029079, 11.5), ), ((-10.161425, 
+    -33.029079, 11.5), ), ((0.438575, -33.029079, 16.0), ), ((10.161425, 
+    -39.730921, 10.0), ), ((-11.038576, -39.730921, 10.0), ), ((-0.438576, 
+    -39.730921, 11.5), ), ((11.038576, -33.029079, 8.5), ), ((-10.161425, 
+    -33.029079, 8.5), ), ((-0.438576, -39.730921, 8.5), ), ((10.161425, 
+    -39.730921, 7.0), ), ((-11.038576, -39.730921, 7.0), ), ((0.438575, 
+    -33.029079, 7.0), ), ((11.038576, -33.029079, 5.5), ), ((-10.161425, 
+    -33.029079, 5.5), ), ((0.438575, -33.029079, 10.0), ), ((10.161425, 
+    -39.730921, 4.0), ), ((-11.038576, -39.730921, 4.0), ), ((-0.438576, 
+    -39.730921, 5.5), ), ((11.038576, -33.029079, 2.5), ), ((-10.161425, 
+    -33.029079, 2.5), ), ((-0.438576, -39.730921, 2.5), ), ((9.803326, 
+    -33.501517, 0.0), ), ((-11.396674, -33.501517, 0.0), ), ((0.438575, 
+    -33.029079, 4.0), ), ((-14.227571, -36.811157, 90.0), ), ((-10.168844, 
+    -40.00757, 0.0), ), ((-11.031157, -32.752429, 0.0), ), ((3.627571, 
+    -36.811157, 0.0), ), ((3.627571, -35.948844, 0.0), ), ((-3.627571, 
+    -36.811157, 0.0), ), ((11.031157, -40.00757, 90.0), ), ((14.227571, 
+    -35.948844, 0.0), ), ((6.972429, -36.811157, 90.0), ), ((-42.0, -23.76556, 
+    29.725924), ), ((-42.0, -28.764795, 29.717786), ), ((-42.0, -29.664794, 
+    29.717786), ), ((-42.0, -22.532226, 29.725924), ), ((-42.0, -23.76556, 
+    30.474076), ), ((-42.0, -28.764795, 30.482215), ), ((42.0, -29.664794, 
+    30.482215), ), ((-42.0, -22.532226, 30.474076), ), ((42.0, -26.733639, 
+    29.041786), ), ((42.0, -23.76556, 44.625924), ), ((42.0, -26.733639, 
+    43.941786), ), ((-42.0, -28.764795, 44.617786), ), ((42.0, -22.532226, 
+    44.625924), ), ((42.0, -23.76556, 45.374076), ), ((42.0, -27.530868, 
+    47.000017), ), ((-42.0, -28.764795, 45.382214), ), ((42.0, -22.532226, 
+    45.374076), ), ((42.0, -29.664794, 44.617786), ), ((42.0, -23.215276, 
+    58.282286), ), ((-42.0, -23.215276, 65.51771), ), ((42.0, -23.650695, 
+    58.295614), ), ((42.0, -23.650695, 65.504384), ), ((42.0, -19.835206, 
+    61.517787), ), ((42.0, -20.735205, 61.517787), ), ((42.0, -26.252906, 
+    61.581584), ), ((-42.0, -19.835206, 62.282215), ), ((42.0, -20.735205, 
+    62.282215), ), ((42.0, -23.650695, 64.071053), ), ((42.0, -26.252906, 
+    62.218418), ), ((42.0, -26.986239, 62.218418), ), ((-42.0, -50.333333, 
+    30.0), ), ((23.986666, -37.839999, 90.0), ), ((5.606667, -37.839999, 0.0), 
+    ), ((-4.993333, -37.839999, 0.0), ), ((-42.0, -37.839999, 60.0), ), ((
+    -42.0, -43.919999, 60.0), ), ((-42.0, -29.5, 68.499999), ), ((42.0, -29.5, 
+    36.500001), ), ((42.0, -30.933333, 76.433333), ), ((42.0, -26.966667, 
+    74.133331), ), ((-42.0, -26.966667, 54.833332), ), ((-42.0, -27.530868, 
+    48.43335), ), ((42.0, -27.466972, 41.546396), ), ((-42.0, -26.966667, 
+    38.600001), ), ((-42.0, -27.530868, 33.533351), ), ((-42.0, -26.797534, 
+    31.137959), ), ((-42.0, -27.466972, 26.646394), ), ((-42.0, -26.966667, 
+    17.199999), ), ((-42.0, -29.664794, 45.382214), ), ((14.0, -29.5, 0.0), ), 
+    ((42.0, -26.986239, 61.581584), ), ((42.0, -24.266666, 74.133331), ), ((
+    -42.0, -24.266666, 54.833332), ), ((-42.0, -24.266666, 17.199999), ), ((
+    42.0, -24.266666, 36.500001), ), ((-14.0, -20.9, 90.0), ), ((42.0, -20.9, 
+    8.6), ), ((14.0, -17.233334, 0.0), ), ((-14.0, -11.333333, 90.0), ), ((
+    -14.0, -4.666667, 90.0), ), ((10.168844, -32.752429, 0.0), ), ((-3.627571, 
+    -35.948844, 0.0), ), ((-0.796674, -33.501517, 0.0), ), ((-10.168844, 
+    -32.752429, 0.0), ), ((-11.396674, -39.258481, 90.0), ), ((9.803326, 
+    -39.258481, 90.0), ), ), ))
+
+mdb.models['Model-1'].parts['Grouting'].seedEdgeByNumber(constraint=FINER, 
+    edges=mdb.models['Model-1'].parts['Grouting'].edges.findAt(((0.0, -3.3, 
+    88.5), ), ((0.0, 3.38, 88.5), ), ((0.0, 3.38, 87.0), ), ((0.0, -3.3, 87.0), 
+    ), ((0.0, 3.38, 85.5), ), ((0.0, -3.3, 85.5), ), ((0.0, 3.38, 84.0), ), ((
+    0.0, -3.3, 84.0), ), ((0.0, 3.38, 82.5), ), ((0.0, -3.3, 82.5), ), ((0.0, 
+    3.38, 81.0), ), ((0.0, -3.3, 81.0), ), ((0.0, 3.38, 79.5), ), ((0.0, -3.3, 
+    79.5), ), ((0.0, 3.38, 78.0), ), ((0.0, -3.3, 78.0), ), ((0.0, 3.38, 76.5), 
+    ), ((0.0, -3.3, 76.5), ), ((0.0, 3.38, 75.0), ), ((0.0, -3.3, 75.0), ), ((
+    0.0, 3.38, 73.5), ), ((0.0, -3.3, 73.5), ), ((0.0, 3.38, 72.0), ), ((0.0, 
+    -3.3, 72.0), ), ((0.0, 3.38, 70.5), ), ((0.0, -3.3, 70.5), ), ((0.0, 3.38, 
+    69.0), ), ((0.0, -3.3, 69.0), ), ((0.0, 3.38, 67.5), ), ((0.0, -3.3, 67.5), 
+    ), ((0.0, 3.38, 66.0), ), ((0.0, -3.3, 66.0), ), ((0.0, 3.38, 64.5), ), ((
+    0.0, -3.3, 64.5), ), ((0.0, 3.38, 63.0), ), ((0.0, -3.3, 63.0), ), ((0.0, 
+    3.38, 61.5), ), ((0.0, -3.3, 61.5), ), ((0.0, 3.38, 60.0), ), ((0.0, -3.3, 
+    60.0), ), ((0.0, 3.38, 58.5), ), ((0.0, -3.3, 58.5), ), ((0.0, 3.38, 57.0), 
+    ), ((0.0, -3.3, 57.0), ), ((0.0, 3.38, 55.5), ), ((0.0, -3.3, 55.5), ), ((
+    0.0, 3.38, 54.0), ), ((0.0, -3.3, 54.0), ), ((0.0, 3.38, 52.5), ), ((0.0, 
+    -3.3, 52.5), ), ((0.0, 3.38, 51.0), ), ((0.0, -3.3, 51.0), ), ((0.0, 3.38, 
+    49.5), ), ((0.0, -3.3, 49.5), ), ((0.0, 3.38, 48.0), ), ((0.0, -3.3, 48.0), 
+    ), ((0.0, 3.38, 46.5), ), ((0.0, -3.3, 46.5), ), ((0.0, 3.38, 45.0), ), ((
+    0.0, -3.3, 45.0), ), ((0.0, 3.38, 43.5), ), ((0.0, -3.3, 43.5), ), ((0.0, 
+    3.38, 42.0), ), ((0.0, -3.3, 42.0), ), ((0.0, 3.38, 40.5), ), ((0.0, -3.3, 
+    40.5), ), ((0.0, 3.38, 39.0), ), ((0.0, -3.3, 39.0), ), ((0.0, 3.38, 37.5), 
+    ), ((0.0, -3.3, 37.5), ), ((0.0, 3.38, 36.0), ), ((0.0, -3.3, 36.0), ), ((
+    0.0, 3.38, 34.5), ), ((0.0, -3.3, 34.5), ), ((0.0, 3.38, 33.0), ), ((0.0, 
+    -3.3, 33.0), ), ((0.0, 3.38, 31.5), ), ((0.0, -3.3, 31.5), ), ((0.0, 3.38, 
+    30.0), ), ((0.0, -3.3, 30.0), ), ((0.0, 3.38, 28.5), ), ((0.0, -3.3, 28.5), 
+    ), ((0.0, 3.38, 27.0), ), ((0.0, -3.3, 27.0), ), ((0.0, 3.38, 25.5), ), ((
+    0.0, -3.3, 25.5), ), ((0.0, 3.38, 24.0), ), ((0.0, -3.3, 24.0), ), ((0.0, 
+    3.38, 22.5), ), ((0.0, -3.3, 22.5), ), ((0.0, 3.38, 21.0), ), ((0.0, -3.3, 
+    21.0), ), ((0.0, 3.38, 19.5), ), ((0.0, -3.3, 19.5), ), ((0.0, 3.38, 18.0), 
+    ), ((0.0, -3.3, 18.0), ), ((0.0, 3.38, 16.5), ), ((0.0, -3.3, 16.5), ), ((
+    0.0, 3.38, 15.0), ), ((0.0, -3.3, 15.0), ), ((0.0, 3.38, 13.5), ), ((0.0, 
+    -3.3, 13.5), ), ((0.0, 3.38, 12.0), ), ((0.0, -3.3, 12.0), ), ((0.0, 3.38, 
+    10.5), ), ((0.0, -3.3, 10.5), ), ((0.0, 3.38, 9.0), ), ((0.0, -3.3, 9.0), 
+    ), ((0.0, 3.38, 7.5), ), ((0.0, -3.3, 7.5), ), ((0.0, 3.38, 6.0), ), ((0.0, 
+    -3.3, 6.0), ), ((0.0, 3.38, 4.5), ), ((0.0, -3.3, 4.5), ), ((0.0, 3.38, 
+    3.0), ), ((0.0, -3.3, 3.0), ), ((0.0, 3.38, 1.5), ), ((0.0, -3.3, 1.5), ), 
+    ((0.0, 3.38, 0.0), ), ((0.0, 3.3, 0.0), ), ((0.0, -3.38, 90.0), ), ((0.0, 
+    3.3, 90.0), ), ), number=24)
+mdb.models['Model-1'].parts['Grouting'].generateMesh()
+mdb.models['Model-1'].parts['Lining_existed'].seedEdgeByNumber(constraint=FINER
+    , edges=mdb.models['Model-1'].parts['Lining_existed'].edges.findAt(((0.0, 
+    -3.3, 84.0), ), ((0.0, 3.3, 0.0), ), ((-2.95, 0.0, 84.0), ), ((-2.95, 0.0, 
+    0.0), ), ), number=24)
+mdb.models['Model-1'].parts['Lining_existed'].generateMesh()
+mdb.models['Model-1'].parts['Lining_new'].seedEdgeByNumber(constraint=FINER, 
+    edges=mdb.models['Model-1'].parts['Lining_new'].edges.findAt(((2.95, 0.0, 
+    88.5), ), ((0.0, 3.3, 88.5), ), ((0.0, 3.3, 87.0), ), ((2.95, 0.0, 87.0), 
+    ), ((0.0, 3.3, 85.5), ), ((2.95, 0.0, 85.5), ), ((0.0, 3.3, 84.0), ), ((
+    2.95, 0.0, 84.0), ), ((0.0, 3.3, 82.5), ), ((2.95, 0.0, 82.5), ), ((0.0, 
+    3.3, 81.0), ), ((2.95, 0.0, 81.0), ), ((0.0, 3.3, 79.5), ), ((2.95, 0.0, 
+    79.5), ), ((0.0, 3.3, 78.0), ), ((2.95, 0.0, 78.0), ), ((0.0, 3.3, 76.5), 
+    ), ((2.95, 0.0, 76.5), ), ((0.0, 3.3, 75.0), ), ((2.95, 0.0, 75.0), ), ((
+    0.0, 3.3, 73.5), ), ((2.95, 0.0, 73.5), ), ((0.0, 3.3, 72.0), ), ((2.95, 
+    0.0, 72.0), ), ((0.0, 3.3, 70.5), ), ((2.95, 0.0, 70.5), ), ((0.0, 3.3, 
+    69.0), ), ((2.95, 0.0, 69.0), ), ((0.0, 3.3, 67.5), ), ((2.95, 0.0, 67.5), 
+    ), ((0.0, 3.3, 66.0), ), ((2.95, 0.0, 66.0), ), ((0.0, 3.3, 64.5), ), ((
+    2.95, 0.0, 64.5), ), ((0.0, 3.3, 63.0), ), ((2.95, 0.0, 63.0), ), ((0.0, 
+    3.3, 61.5), ), ((2.95, 0.0, 61.5), ), ((0.0, 3.3, 60.0), ), ((2.95, 0.0, 
+    60.0), ), ((0.0, 3.3, 58.5), ), ((2.95, 0.0, 58.5), ), ((0.0, 3.3, 57.0), 
+    ), ((2.95, 0.0, 57.0), ), ((0.0, 3.3, 55.5), ), ((2.95, 0.0, 55.5), ), ((
+    0.0, 3.3, 54.0), ), ((2.95, 0.0, 54.0), ), ((0.0, 3.3, 52.5), ), ((2.95, 
+    0.0, 52.5), ), ((0.0, 3.3, 51.0), ), ((2.95, 0.0, 51.0), ), ((0.0, 3.3, 
+    49.5), ), ((2.95, 0.0, 49.5), ), ((0.0, 3.3, 48.0), ), ((2.95, 0.0, 48.0), 
+    ), ((0.0, 3.3, 46.5), ), ((2.95, 0.0, 46.5), ), ((0.0, 3.3, 45.0), ), ((
+    2.95, 0.0, 45.0), ), ((0.0, 3.3, 43.5), ), ((2.95, 0.0, 43.5), ), ((0.0, 
+    3.3, 42.0), ), ((2.95, 0.0, 42.0), ), ((0.0, 3.3, 40.5), ), ((2.95, 0.0, 
+    40.5), ), ((0.0, 3.3, 39.0), ), ((2.95, 0.0, 39.0), ), ((0.0, 3.3, 37.5), 
+    ), ((2.95, 0.0, 37.5), ), ((0.0, 3.3, 36.0), ), ((2.95, 0.0, 36.0), ), ((
+    0.0, 3.3, 34.5), ), ((2.95, 0.0, 34.5), ), ((0.0, 3.3, 33.0), ), ((2.95, 
+    0.0, 33.0), ), ((0.0, 3.3, 31.5), ), ((2.95, 0.0, 31.5), ), ((0.0, 3.3, 
+    30.0), ), ((2.95, 0.0, 30.0), ), ((0.0, 3.3, 28.5), ), ((2.95, 0.0, 28.5), 
+    ), ((0.0, 3.3, 27.0), ), ((2.95, 0.0, 27.0), ), ((0.0, 3.3, 25.5), ), ((
+    2.95, 0.0, 25.5), ), ((0.0, 3.3, 24.0), ), ((2.95, 0.0, 24.0), ), ((0.0, 
+    3.3, 22.5), ), ((2.95, 0.0, 22.5), ), ((0.0, 3.3, 21.0), ), ((2.95, 0.0, 
+    21.0), ), ((0.0, 3.3, 19.5), ), ((2.95, 0.0, 19.5), ), ((0.0, 3.3, 18.0), 
+    ), ((2.95, 0.0, 18.0), ), ((0.0, 3.3, 16.5), ), ((2.95, 0.0, 16.5), ), ((
+    0.0, 3.3, 15.0), ), ((2.95, 0.0, 15.0), ), ((0.0, 3.3, 13.5), ), ((2.95, 
+    0.0, 13.5), ), ((0.0, 3.3, 12.0), ), ((2.95, 0.0, 12.0), ), ((0.0, 3.3, 
+    10.5), ), ((2.95, 0.0, 10.5), ), ((0.0, 3.3, 9.0), ), ((2.95, 0.0, 9.0), ), 
+    ((0.0, 3.3, 7.5), ), ((2.95, 0.0, 7.5), ), ((0.0, 3.3, 6.0), ), ((2.95, 
+    0.0, 6.0), ), ((0.0, 3.3, 4.5), ), ((2.95, 0.0, 4.5), ), ((0.0, 3.3, 3.0), 
+    ), ((2.95, 0.0, 3.0), ), ((0.0, 3.3, 1.5), ), ((2.95, 0.0, 1.5), ), ((0.0, 
+    3.3, 0.0), ), ((-2.95, 0.0, 0.0), ), ((0.0, -3.3, 90.0), ), ((-2.95, 0.0, 
+    90.0), ), ), number=24)
+mdb.models['Model-1'].parts['Lining_new'].generateMesh()
+mdb.models['Model-1'].parts['Shield'].seedEdgeByNumber(constraint=FINER, edges=
+    mdb.models['Model-1'].parts['Shield'].edges.findAt(((0.0, -3.33, 88.5), ), 
+    ((0.0, 3.38, 88.5), ), ((0.0, 3.38, 87.0), ), ((0.0, -3.33, 87.0), ), ((
+    0.0, 3.38, 85.5), ), ((0.0, -3.33, 85.5), ), ((0.0, 3.38, 84.0), ), ((0.0, 
+    -3.33, 84.0), ), ((0.0, 3.38, 82.5), ), ((0.0, -3.33, 82.5), ), ((0.0, 
+    3.38, 81.0), ), ((0.0, -3.33, 81.0), ), ((0.0, 3.38, 79.5), ), ((0.0, 
+    -3.33, 79.5), ), ((0.0, 3.38, 78.0), ), ((0.0, -3.33, 78.0), ), ((0.0, 
+    3.38, 76.5), ), ((0.0, -3.33, 76.5), ), ((0.0, 3.38, 75.0), ), ((0.0, 
+    -3.33, 75.0), ), ((0.0, 3.38, 73.5), ), ((0.0, -3.33, 73.5), ), ((0.0, 
+    3.38, 72.0), ), ((0.0, -3.33, 72.0), ), ((0.0, 3.38, 70.5), ), ((0.0, 
+    -3.33, 70.5), ), ((0.0, 3.38, 69.0), ), ((0.0, -3.33, 69.0), ), ((0.0, 
+    3.38, 67.5), ), ((0.0, -3.33, 67.5), ), ((0.0, 3.38, 66.0), ), ((0.0, 
+    -3.33, 66.0), ), ((0.0, 3.38, 64.5), ), ((0.0, -3.33, 64.5), ), ((0.0, 
+    3.38, 63.0), ), ((0.0, -3.33, 63.0), ), ((0.0, 3.38, 61.5), ), ((0.0, 
+    -3.33, 61.5), ), ((0.0, 3.38, 60.0), ), ((0.0, -3.33, 60.0), ), ((0.0, 
+    3.38, 58.5), ), ((0.0, -3.33, 58.5), ), ((0.0, 3.38, 57.0), ), ((0.0, 
+    -3.33, 57.0), ), ((0.0, 3.38, 55.5), ), ((0.0, -3.33, 55.5), ), ((0.0, 
+    3.38, 54.0), ), ((0.0, -3.33, 54.0), ), ((0.0, 3.38, 52.5), ), ((0.0, 
+    -3.33, 52.5), ), ((0.0, 3.38, 51.0), ), ((0.0, -3.33, 51.0), ), ((0.0, 
+    3.38, 49.5), ), ((0.0, -3.33, 49.5), ), ((0.0, 3.38, 48.0), ), ((0.0, 
+    -3.33, 48.0), ), ((0.0, 3.38, 46.5), ), ((0.0, -3.33, 46.5), ), ((0.0, 
+    3.38, 45.0), ), ((0.0, -3.33, 45.0), ), ((0.0, 3.38, 43.5), ), ((0.0, 
+    -3.33, 43.5), ), ((0.0, 3.38, 42.0), ), ((0.0, -3.33, 42.0), ), ((0.0, 
+    3.38, 40.5), ), ((0.0, -3.33, 40.5), ), ((0.0, 3.38, 39.0), ), ((0.0, 
+    -3.33, 39.0), ), ((0.0, 3.38, 37.5), ), ((0.0, -3.33, 37.5), ), ((0.0, 
+    3.38, 36.0), ), ((0.0, -3.33, 36.0), ), ((0.0, 3.38, 34.5), ), ((0.0, 
+    -3.33, 34.5), ), ((0.0, 3.38, 33.0), ), ((0.0, -3.33, 33.0), ), ((0.0, 
+    3.38, 31.5), ), ((0.0, -3.33, 31.5), ), ((0.0, 3.38, 30.0), ), ((0.0, 
+    -3.33, 30.0), ), ((0.0, 3.38, 28.5), ), ((0.0, -3.33, 28.5), ), ((0.0, 
+    3.38, 27.0), ), ((0.0, -3.33, 27.0), ), ((0.0, 3.38, 25.5), ), ((0.0, 
+    -3.33, 25.5), ), ((0.0, 3.38, 24.0), ), ((0.0, -3.33, 24.0), ), ((0.0, 
+    3.38, 22.5), ), ((0.0, -3.33, 22.5), ), ((0.0, 3.38, 21.0), ), ((0.0, 
+    -3.33, 21.0), ), ((0.0, 3.38, 19.5), ), ((0.0, -3.33, 19.5), ), ((0.0, 
+    3.38, 18.0), ), ((0.0, -3.33, 18.0), ), ((0.0, 3.38, 16.5), ), ((0.0, 
+    -3.33, 16.5), ), ((0.0, 3.38, 15.0), ), ((0.0, -3.33, 15.0), ), ((0.0, 
+    3.38, 13.5), ), ((0.0, -3.33, 13.5), ), ((0.0, 3.38, 12.0), ), ((0.0, 
+    -3.33, 12.0), ), ((0.0, 3.38, 10.5), ), ((0.0, -3.33, 10.5), ), ((0.0, 
+    3.38, 9.0), ), ((0.0, -3.33, 9.0), ), ((0.0, 3.38, 7.5), ), ((0.0, -3.33, 
+    7.5), ), ((0.0, 3.38, 6.0), ), ((0.0, -3.33, 6.0), ), ((0.0, 3.38, 4.5), ), 
+    ((0.0, -3.33, 4.5), ), ((0.0, 3.38, 3.0), ), ((0.0, -3.33, 3.0), ), ((0.0, 
+    3.38, 1.5), ), ((0.0, -3.33, 1.5), ), ((0.0, 3.38, 0.0), ), ((0.0, 3.33, 
+    0.0), ), ((0.0, -3.38, 90.0), ), ((0.0, 3.33, 90.0), ), ), number=24)
+mdb.models['Model-1'].parts['Shield'].generateMesh()
+mdb.models['Model-1'].parts['Grouting'].seedEdgeByNumber(constraint=FINER, 
+    edges=mdb.models['Model-1'].parts['Grouting'].edges.findAt(((0.0, -3.3, 
+    88.5), ), ((0.0, 3.38, 88.5), ), ((0.0, 3.38, 87.0), ), ((0.0, -3.3, 87.0), 
+    ), ((0.0, 3.38, 85.5), ), ((0.0, -3.3, 85.5), ), ((0.0, 3.38, 84.0), ), ((
+    0.0, -3.3, 84.0), ), ((0.0, 3.38, 82.5), ), ((0.0, -3.3, 82.5), ), ((0.0, 
+    3.38, 81.0), ), ((0.0, -3.3, 81.0), ), ((0.0, 3.38, 79.5), ), ((0.0, -3.3, 
+    79.5), ), ((0.0, 3.38, 78.0), ), ((0.0, -3.3, 78.0), ), ((0.0, 3.38, 76.5), 
+    ), ((0.0, -3.3, 76.5), ), ((0.0, 3.38, 75.0), ), ((0.0, -3.3, 75.0), ), ((
+    0.0, 3.38, 73.5), ), ((0.0, -3.3, 73.5), ), ((0.0, 3.38, 72.0), ), ((0.0, 
+    -3.3, 72.0), ), ((0.0, 3.38, 70.5), ), ((0.0, -3.3, 70.5), ), ((0.0, 3.38, 
+    69.0), ), ((0.0, -3.3, 69.0), ), ((0.0, 3.38, 67.5), ), ((0.0, -3.3, 67.5), 
+    ), ((0.0, 3.38, 66.0), ), ((0.0, -3.3, 66.0), ), ((0.0, 3.38, 64.5), ), ((
+    0.0, -3.3, 64.5), ), ((0.0, 3.38, 63.0), ), ((0.0, -3.3, 63.0), ), ((0.0, 
+    3.38, 61.5), ), ((0.0, -3.3, 61.5), ), ((0.0, 3.38, 60.0), ), ((0.0, -3.3, 
+    60.0), ), ((0.0, 3.38, 58.5), ), ((0.0, -3.3, 58.5), ), ((0.0, 3.38, 57.0), 
+    ), ((0.0, -3.3, 57.0), ), ((0.0, 3.38, 55.5), ), ((0.0, -3.3, 55.5), ), ((
+    0.0, 3.38, 54.0), ), ((0.0, -3.3, 54.0), ), ((0.0, 3.38, 52.5), ), ((0.0, 
+    -3.3, 52.5), ), ((0.0, 3.38, 51.0), ), ((0.0, -3.3, 51.0), ), ((0.0, 3.38, 
+    49.5), ), ((0.0, -3.3, 49.5), ), ((0.0, 3.38, 48.0), ), ((0.0, -3.3, 48.0), 
+    ), ((0.0, 3.38, 46.5), ), ((0.0, -3.3, 46.5), ), ((0.0, 3.38, 45.0), ), ((
+    0.0, -3.3, 45.0), ), ((0.0, 3.38, 43.5), ), ((0.0, -3.3, 43.5), ), ((0.0, 
+    3.38, 42.0), ), ((0.0, -3.3, 42.0), ), ((0.0, 3.38, 40.5), ), ((0.0, -3.3, 
+    40.5), ), ((0.0, 3.38, 39.0), ), ((0.0, -3.3, 39.0), ), ((0.0, 3.38, 37.5), 
+    ), ((0.0, -3.3, 37.5), ), ((0.0, 3.38, 36.0), ), ((0.0, -3.3, 36.0), ), ((
+    0.0, 3.38, 34.5), ), ((0.0, -3.3, 34.5), ), ((0.0, 3.38, 33.0), ), ((0.0, 
+    -3.3, 33.0), ), ((0.0, 3.38, 31.5), ), ((0.0, -3.3, 31.5), ), ((0.0, 3.38, 
+    30.0), ), ((0.0, -3.3, 30.0), ), ((0.0, 3.38, 28.5), ), ((0.0, -3.3, 28.5), 
+    ), ((0.0, 3.38, 27.0), ), ((0.0, -3.3, 27.0), ), ((0.0, 3.38, 25.5), ), ((
+    0.0, -3.3, 25.5), ), ((0.0, 3.38, 24.0), ), ((0.0, -3.3, 24.0), ), ((0.0, 
+    3.38, 22.5), ), ((0.0, -3.3, 22.5), ), ((0.0, 3.38, 21.0), ), ((0.0, -3.3, 
+    21.0), ), ((0.0, 3.38, 19.5), ), ((0.0, -3.3, 19.5), ), ((0.0, 3.38, 18.0), 
+    ), ((0.0, -3.3, 18.0), ), ((0.0, 3.38, 16.5), ), ((0.0, -3.3, 16.5), ), ((
+    0.0, 3.38, 15.0), ), ((0.0, -3.3, 15.0), ), ((0.0, 3.38, 13.5), ), ((0.0, 
+    -3.3, 13.5), ), ((0.0, 3.38, 12.0), ), ((0.0, -3.3, 12.0), ), ((0.0, 3.38, 
+    10.5), ), ((0.0, -3.3, 10.5), ), ((0.0, 3.38, 9.0), ), ((0.0, -3.3, 9.0), 
+    ), ((0.0, 3.38, 7.5), ), ((0.0, -3.3, 7.5), ), ((0.0, 3.38, 6.0), ), ((0.0, 
+    -3.3, 6.0), ), ((0.0, 3.38, 4.5), ), ((0.0, -3.3, 4.5), ), ((0.0, 3.38, 
+    3.0), ), ((0.0, -3.3, 3.0), ), ((0.0, 3.38, 1.5), ), ((0.0, -3.3, 1.5), ), 
+    ((0.0, 3.38, 0.0), ), ((0.0, 3.3, 0.0), ), ((0.0, -3.38, 90.0), ), ((0.0, 
+    3.3, 90.0), ), ), number=24)
+mdb.models['Model-1'].parts['Grouting'].generateMesh()
+mdb.models['Model-1'].parts['Lining_existed'].seedEdgeByNumber(constraint=FINER
+    , edges=mdb.models['Model-1'].parts['Lining_existed'].edges.findAt(((0.0, 
+    -3.3, 84.0), ), ((0.0, 3.3, 0.0), ), ((-2.95, 0.0, 84.0), ), ((-2.95, 0.0, 
+    0.0), ), ), number=24)
+mdb.models['Model-1'].parts['Lining_existed'].generateMesh()
+mdb.models['Model-1'].parts['Lining_new'].seedEdgeByNumber(constraint=FINER, 
+    edges=mdb.models['Model-1'].parts['Lining_new'].edges.findAt(((2.95, 0.0, 
+    88.5), ), ((0.0, 3.3, 88.5), ), ((0.0, 3.3, 87.0), ), ((2.95, 0.0, 87.0), 
+    ), ((0.0, 3.3, 85.5), ), ((2.95, 0.0, 85.5), ), ((0.0, 3.3, 84.0), ), ((
+    2.95, 0.0, 84.0), ), ((0.0, 3.3, 82.5), ), ((2.95, 0.0, 82.5), ), ((0.0, 
+    3.3, 81.0), ), ((2.95, 0.0, 81.0), ), ((0.0, 3.3, 79.5), ), ((2.95, 0.0, 
+    79.5), ), ((0.0, 3.3, 78.0), ), ((2.95, 0.0, 78.0), ), ((0.0, 3.3, 76.5), 
+    ), ((2.95, 0.0, 76.5), ), ((0.0, 3.3, 75.0), ), ((2.95, 0.0, 75.0), ), ((
+    0.0, 3.3, 73.5), ), ((2.95, 0.0, 73.5), ), ((0.0, 3.3, 72.0), ), ((2.95, 
+    0.0, 72.0), ), ((0.0, 3.3, 70.5), ), ((2.95, 0.0, 70.5), ), ((0.0, 3.3, 
+    69.0), ), ((2.95, 0.0, 69.0), ), ((0.0, 3.3, 67.5), ), ((2.95, 0.0, 67.5), 
+    ), ((0.0, 3.3, 66.0), ), ((2.95, 0.0, 66.0), ), ((0.0, 3.3, 64.5), ), ((
+    2.95, 0.0, 64.5), ), ((0.0, 3.3, 63.0), ), ((2.95, 0.0, 63.0), ), ((0.0, 
+    3.3, 61.5), ), ((2.95, 0.0, 61.5), ), ((0.0, 3.3, 60.0), ), ((2.95, 0.0, 
+    60.0), ), ((0.0, 3.3, 58.5), ), ((2.95, 0.0, 58.5), ), ((0.0, 3.3, 57.0), 
+    ), ((2.95, 0.0, 57.0), ), ((0.0, 3.3, 55.5), ), ((2.95, 0.0, 55.5), ), ((
+    0.0, 3.3, 54.0), ), ((2.95, 0.0, 54.0), ), ((0.0, 3.3, 52.5), ), ((2.95, 
+    0.0, 52.5), ), ((0.0, 3.3, 51.0), ), ((2.95, 0.0, 51.0), ), ((0.0, 3.3, 
+    49.5), ), ((2.95, 0.0, 49.5), ), ((0.0, 3.3, 48.0), ), ((2.95, 0.0, 48.0), 
+    ), ((0.0, 3.3, 46.5), ), ((2.95, 0.0, 46.5), ), ((0.0, 3.3, 45.0), ), ((
+    2.95, 0.0, 45.0), ), ((0.0, 3.3, 43.5), ), ((2.95, 0.0, 43.5), ), ((0.0, 
+    3.3, 42.0), ), ((2.95, 0.0, 42.0), ), ((0.0, 3.3, 40.5), ), ((2.95, 0.0, 
+    40.5), ), ((0.0, 3.3, 39.0), ), ((2.95, 0.0, 39.0), ), ((0.0, 3.3, 37.5), 
+    ), ((2.95, 0.0, 37.5), ), ((0.0, 3.3, 36.0), ), ((2.95, 0.0, 36.0), ), ((
+    0.0, 3.3, 34.5), ), ((2.95, 0.0, 34.5), ), ((0.0, 3.3, 33.0), ), ((2.95, 
+    0.0, 33.0), ), ((0.0, 3.3, 31.5), ), ((2.95, 0.0, 31.5), ), ((0.0, 3.3, 
+    30.0), ), ((2.95, 0.0, 30.0), ), ((0.0, 3.3, 28.5), ), ((2.95, 0.0, 28.5), 
+    ), ((0.0, 3.3, 27.0), ), ((2.95, 0.0, 27.0), ), ((0.0, 3.3, 25.5), ), ((
+    2.95, 0.0, 25.5), ), ((0.0, 3.3, 24.0), ), ((2.95, 0.0, 24.0), ), ((0.0, 
+    3.3, 22.5), ), ((2.95, 0.0, 22.5), ), ((0.0, 3.3, 21.0), ), ((2.95, 0.0, 
+    21.0), ), ((0.0, 3.3, 19.5), ), ((2.95, 0.0, 19.5), ), ((0.0, 3.3, 18.0), 
+    ), ((2.95, 0.0, 18.0), ), ((0.0, 3.3, 16.5), ), ((2.95, 0.0, 16.5), ), ((
+    0.0, 3.3, 15.0), ), ((2.95, 0.0, 15.0), ), ((0.0, 3.3, 13.5), ), ((2.95, 
+    0.0, 13.5), ), ((0.0, 3.3, 12.0), ), ((2.95, 0.0, 12.0), ), ((0.0, 3.3, 
+    10.5), ), ((2.95, 0.0, 10.5), ), ((0.0, 3.3, 9.0), ), ((2.95, 0.0, 9.0), ), 
+    ((0.0, 3.3, 7.5), ), ((2.95, 0.0, 7.5), ), ((0.0, 3.3, 6.0), ), ((2.95, 
+    0.0, 6.0), ), ((0.0, 3.3, 4.5), ), ((2.95, 0.0, 4.5), ), ((0.0, 3.3, 3.0), 
+    ), ((2.95, 0.0, 3.0), ), ((0.0, 3.3, 1.5), ), ((2.95, 0.0, 1.5), ), ((0.0, 
+    3.3, 0.0), ), ((-2.95, 0.0, 0.0), ), ((0.0, -3.3, 90.0), ), ((-2.95, 0.0, 
+    90.0), ), ), number=24)
+mdb.models['Model-1'].parts['Lining_new'].generateMesh()
+mdb.models['Model-1'].parts['Shield'].seedEdgeByNumber(constraint=FINER, edges=
+    mdb.models['Model-1'].parts['Shield'].edges.findAt(((0.0, -3.33, 88.5), ), 
+    ((0.0, 3.38, 88.5), ), ((0.0, 3.38, 87.0), ), ((0.0, -3.33, 87.0), ), ((
+    0.0, 3.38, 85.5), ), ((0.0, -3.33, 85.5), ), ((0.0, 3.38, 84.0), ), ((0.0, 
+    -3.33, 84.0), ), ((0.0, 3.38, 82.5), ), ((0.0, -3.33, 82.5), ), ((0.0, 
+    3.38, 81.0), ), ((0.0, -3.33, 81.0), ), ((0.0, 3.38, 79.5), ), ((0.0, 
+    -3.33, 79.5), ), ((0.0, 3.38, 78.0), ), ((0.0, -3.33, 78.0), ), ((0.0, 
+    3.38, 76.5), ), ((0.0, -3.33, 76.5), ), ((0.0, 3.38, 75.0), ), ((0.0, 
+    -3.33, 75.0), ), ((0.0, 3.38, 73.5), ), ((0.0, -3.33, 73.5), ), ((0.0, 
+    3.38, 72.0), ), ((0.0, -3.33, 72.0), ), ((0.0, 3.38, 70.5), ), ((0.0, 
+    -3.33, 70.5), ), ((0.0, 3.38, 69.0), ), ((0.0, -3.33, 69.0), ), ((0.0, 
+    3.38, 67.5), ), ((0.0, -3.33, 67.5), ), ((0.0, 3.38, 66.0), ), ((0.0, 
+    -3.33, 66.0), ), ((0.0, 3.38, 64.5), ), ((0.0, -3.33, 64.5), ), ((0.0, 
+    3.38, 63.0), ), ((0.0, -3.33, 63.0), ), ((0.0, 3.38, 61.5), ), ((0.0, 
+    -3.33, 61.5), ), ((0.0, 3.38, 60.0), ), ((0.0, -3.33, 60.0), ), ((0.0, 
+    3.38, 58.5), ), ((0.0, -3.33, 58.5), ), ((0.0, 3.38, 57.0), ), ((0.0, 
+    -3.33, 57.0), ), ((0.0, 3.38, 55.5), ), ((0.0, -3.33, 55.5), ), ((0.0, 
+    3.38, 54.0), ), ((0.0, -3.33, 54.0), ), ((0.0, 3.38, 52.5), ), ((0.0, 
+    -3.33, 52.5), ), ((0.0, 3.38, 51.0), ), ((0.0, -3.33, 51.0), ), ((0.0, 
+    3.38, 49.5), ), ((0.0, -3.33, 49.5), ), ((0.0, 3.38, 48.0), ), ((0.0, 
+    -3.33, 48.0), ), ((0.0, 3.38, 46.5), ), ((0.0, -3.33, 46.5), ), ((0.0, 
+    3.38, 45.0), ), ((0.0, -3.33, 45.0), ), ((0.0, 3.38, 43.5), ), ((0.0, 
+    -3.33, 43.5), ), ((0.0, 3.38, 42.0), ), ((0.0, -3.33, 42.0), ), ((0.0, 
+    3.38, 40.5), ), ((0.0, -3.33, 40.5), ), ((0.0, 3.38, 39.0), ), ((0.0, 
+    -3.33, 39.0), ), ((0.0, 3.38, 37.5), ), ((0.0, -3.33, 37.5), ), ((0.0, 
+    3.38, 36.0), ), ((0.0, -3.33, 36.0), ), ((0.0, 3.38, 34.5), ), ((0.0, 
+    -3.33, 34.5), ), ((0.0, 3.38, 33.0), ), ((0.0, -3.33, 33.0), ), ((0.0, 
+    3.38, 31.5), ), ((0.0, -3.33, 31.5), ), ((0.0, 3.38, 30.0), ), ((0.0, 
+    -3.33, 30.0), ), ((0.0, 3.38, 28.5), ), ((0.0, -3.33, 28.5), ), ((0.0, 
+    3.38, 27.0), ), ((0.0, -3.33, 27.0), ), ((0.0, 3.38, 25.5), ), ((0.0, 
+    -3.33, 25.5), ), ((0.0, 3.38, 24.0), ), ((0.0, -3.33, 24.0), ), ((0.0, 
+    3.38, 22.5), ), ((0.0, -3.33, 22.5), ), ((0.0, 3.38, 21.0), ), ((0.0, 
+    -3.33, 21.0), ), ((0.0, 3.38, 19.5), ), ((0.0, -3.33, 19.5), ), ((0.0, 
+    3.38, 18.0), ), ((0.0, -3.33, 18.0), ), ((0.0, 3.38, 16.5), ), ((0.0, 
+    -3.33, 16.5), ), ((0.0, 3.38, 15.0), ), ((0.0, -3.33, 15.0), ), ((0.0, 
+    3.38, 13.5), ), ((0.0, -3.33, 13.5), ), ((0.0, 3.38, 12.0), ), ((0.0, 
+    -3.33, 12.0), ), ((0.0, 3.38, 10.5), ), ((0.0, -3.33, 10.5), ), ((0.0, 
+    3.38, 9.0), ), ((0.0, -3.33, 9.0), ), ((0.0, 3.38, 7.5), ), ((0.0, -3.33, 
+    7.5), ), ((0.0, 3.38, 6.0), ), ((0.0, -3.33, 6.0), ), ((0.0, 3.38, 4.5), ), 
+    ((0.0, -3.33, 4.5), ), ((0.0, 3.38, 3.0), ), ((0.0, -3.33, 3.0), ), ((0.0, 
+    3.38, 1.5), ), ((0.0, -3.33, 1.5), ), ((0.0, 3.38, 0.0), ), ((0.0, 3.33, 
+    0.0), ), ((0.0, -3.38, 90.0), ), ((0.0, 3.33, 90.0), ), ), number=24)
+mdb.models['Model-1'].parts['Shield'].generateMesh()
+
+
+#########################################################################
+#########################################################################      BC
+#########################################################################
+mdb.models['Model-1'].rootAssembly.regenerate()
+mdb.models['Model-1'].rootAssembly.Set(faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    -42.0, -29.717786, -29.664794), ), ((-42.0, -29.717786, -28.764795), ), ((
+    -42.0, -28.079728, -27.466972), ), ((-42.0, -30.474076, -22.532226), ), ((
+    -42.0, -29.725924, -23.76556), ), ((-42.0, -44.617786, -29.664794), ), ((
+    -42.0, -44.617786, -28.764795), ), ((-42.0, -42.979729, -27.466972), ), ((
+    -42.0, -45.374076, -22.532226), ), ((-42.0, -44.625924, -23.76556), ), ((
+    -42.0, -62.282215, -19.835206), ), ((-42.0, -61.581584, -26.986239), ), ((
+    -42.0, -62.282215, -20.735205), ), ((-42.0, -61.581584, -26.252906), ), ((
+    -42.0, -65.504384, -23.650695), ), ((-42.0, -58.282286, -23.215276), ), ((
+    42.0, -45.382214, -29.664794), ), ((42.0, -45.382214, -28.764795), ), ((
+    42.0, -47.000017, -27.530868), ), ((42.0, -44.625924, -22.532226), ), ((
+    42.0, -45.374076, -23.76556), ), ((42.0, -58.295614, -23.650695), ), ((
+    42.0, -61.517787, -19.835206), ), ((42.0, -65.51771, -23.215276), ), ((
+    42.0, -61.517787, -20.735205), ), ((42.0, -64.071053, -23.650695), ), ((
+    42.0, -64.084379, -23.215276), ), ((42.0, -59.728948, -23.650695), ), ((
+    42.0, -61.581584, -26.252906), ), ((42.0, -62.218418, -26.986239), ), ((
+    42.0, -30.482215, -29.664794), ), ((42.0, -30.482215, -28.764795), ), ((
+    42.0, -32.100017, -27.530868), ), ((42.0, -30.474076, -23.76556), ), ((
+    42.0, -30.474076, -22.532226), ), ((-42.0, -60.0, -43.919999), ), ((42.0, 
+    -60.0, -50.333333), ), ((42.0, -30.0, -43.919999), ), ((-42.0, -60.0, 
+    -37.839999), ), ((42.0, -76.433333, -30.933333), ), ((-42.0, -30.0, 
+    -50.333333), ), ((-42.0, -17.199999, -29.5), ), ((-42.0, -38.600001, 
+    -29.5), ), ((-42.0, -46.433333, -31.466667), ), ((42.0, -36.500001, -29.5), 
+    ), ((42.0, -8.6, -29.5), ), ((42.0, -82.066666, -28.6), ), ((-42.0, 
+    -31.137959, -26.797534), ), ((42.0, -29.717786, -28.764795), ), ((-42.0, 
+    -33.533351, -27.530868), ), ((-42.0, -26.646394, -27.466972), ), ((42.0, 
+    -33.533351, -27.530868), ), ((42.0, -29.717786, -29.664794), ), ((-42.0, 
+    -46.037959, -26.797534), ), ((42.0, -44.617786, -28.764795), ), ((-42.0, 
+    -48.43335, -27.530868), ), ((-42.0, -41.546396, -27.466972), ), ((42.0, 
+    -48.43335, -27.530868), ), ((42.0, -44.617786, -29.664794), ), ((-42.0, 
+    -38.600001, -26.966667), ), ((-42.0, -54.833332, -26.966667), ), ((-42.0, 
+    -82.066666, -26.966667), ), ((-42.0, -17.199999, -26.966667), ), ((42.0, 
+    -74.133331, -26.966667), ), ((42.0, -52.066666, -26.966667), ), ((42.0, 
+    -36.500001, -26.966667), ), ((42.0, -30.0, -37.839999), ), ((-42.0, 
+    -62.218418, -26.252906), ), ((42.0, -59.715621, -23.215276), ), ((-42.0, 
+    -58.295614, -23.650695), ), ((-42.0, -62.218418, -26.986239), ), ((42.0, 
+    -58.282286, -23.215276), ), ((42.0, -65.504384, -23.650695), ), ((-42.0, 
+    -45.382214, -28.764795), ), ((42.0, -44.625924, -23.76556), ), ((-42.0, 
+    -45.382214, -29.664794), ), ((42.0, -29.041786, -26.733639), ), ((42.0, 
+    -45.374076, -22.532226), ), ((-42.0, -30.474076, -23.76556), ), ((-42.0, 
+    -17.199999, -24.266666), ), ((-42.0, -38.600001, -24.266666), ), ((-42.0, 
+    -54.833332, -24.266666), ), ((-42.0, -68.499999, -29.5), ), ((42.0, 
+    -26.646394, -27.466972), ), ((42.0, -52.066666, -24.266666), ), ((42.0, 
+    -36.500001, -24.266666), ), ((42.0, -8.6, -24.266666), ), ((42.0, 
+    -74.133331, -24.266666), ), ((-42.0, -29.725924, -22.532226), ), ((42.0, 
+    -62.282215, -20.735205), ), ((-42.0, -59.072342, -23.985671), ), ((-42.0, 
+    -82.066666, -20.9), ), ((-42.0, -8.6, -20.9), ), ((42.0, -62.282215, 
+    -19.835206), ), ((42.0, -74.133331, -20.9), ), ((42.0, -8.6, -26.966667), 
+    ), ((-42.0, -65.51771, -23.215276), ), ((-42.0, -82.066666, -24.266666), ), 
+    ((42.0, -8.6, -20.9), ), ((42.0, -19.199999, -17.233334), ), ((-42.0, 
+    -60.0, -11.333333), ), ((-42.0, -82.066666, -17.233334), ), ((42.0, -30.0, 
+    -4.666667), ), ((-42.0, -61.517787, -19.835206), ), ((-42.0, -61.517787, 
+    -20.735205), ), ((-42.0, -44.625924, -22.532226), ), ((-42.0, -45.374076, 
+    -23.76556), ), ((-42.0, -30.482215, -29.664794), ), ((-42.0, -30.482215, 
+    -28.764795), ), ((42.0, -61.581584, -26.986239), ), ((42.0, -41.546396, 
+    -27.466972), ), ((42.0, -29.725924, -22.532226), ), ((42.0, -29.725924, 
+    -23.76556), ), ((42.0, -43.941786, -26.733639), ), ((42.0, -30.0, 
+    -11.333333), ), ((42.0, -62.218418, -26.252906), ), ((-42.0, -60.0, 
+    -4.666667), ), ), name='Set-BCX')
+mdb.models['Model-1'].rootAssembly.Set(faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    -14.227571, -90.0, -36.811157), ), ((-6.972429, -90.0, -36.811157), ), ((
+    -11.031157, -90.0, -32.752429), ), ((0.431157, -90.0, -40.00757), ), ((
+    0.431157, -90.0, -32.752429), ), ((-3.627571, -90.0, -36.811157), ), ((
+    11.031157, -90.0, -40.00757), ), ((11.031157, -90.0, -32.752429), ), ((
+    6.972429, -90.0, -36.811157), ), ((-11.031157, 0.0, -32.752429), ), ((
+    -10.168844, 0.0, -32.752429), ), ((-11.031157, 0.0, -40.00757), ), ((
+    -3.627571, 0.0, -36.811157), ), ((-3.627571, 0.0, -35.948844), ), ((
+    3.627571, 0.0, -36.811157), ), ((6.972429, 0.0, -36.811157), ), ((
+    10.168844, 0.0, -32.752429), ), ((14.227571, 0.0, -36.811157), ), ((-14.0, 
+    0.0, -50.333333), ), ((17.533333, -90.0, -42.339999), ), ((5.606667, 0.0, 
+    -37.839999), ), ((-4.993333, 0.0, -37.839999), ), ((-23.986666, 0.0, 
+    -37.839999), ), ((32.993333, 0.0, -37.839999), ), ((-32.993333, -90.0, 
+    -37.839999), ), ((-5.606667, -90.0, -37.839999), ), ((4.993333, -90.0, 
+    -37.839999), ), ((14.0, -90.0, -50.333333), ), ((23.986666, -90.0, 
+    -37.839999), ), ((32.993333, 0.0, -31.466667), ), ((-14.0, -90.0, -29.5), 
+    ), ((-17.533333, 0.0, -42.339999), ), ((14.0, 0.0, -29.5), ), ((-14.0, 
+    -90.0, -26.966667), ), ((-14.0, -90.0, -24.266666), ), ((14.0, 0.0, 
+    -24.266666), ), ((14.0, 0.0, -26.966667), ), ((32.993333, -90.0, 
+    -31.466667), ), ((-14.0, -90.0, -17.233334), ), ((14.0, 0.0, -20.9), ), ((
+    14.0, 0.0, -11.333333), ), ((-14.0, -90.0, -20.9), ), ((-14.0, -90.0, 
+    -4.666667), ), ((14.0, 0.0, -17.233334), ), ((6.972429, -90.0, -35.948844), 
+    ), ((9.803326, -90.0, -39.258481), ), ((-3.627571, -90.0, -35.948844), ), (
+    (-0.796674, -90.0, -39.258481), ), ((-10.168844, -90.0, -32.752429), ), ((
+    -11.396674, -90.0, -39.258481), ), ((-10.168844, 0.0, -40.00757), ), ((
+    3.627571, 0.0, -35.948844), ), ((14.227571, 0.0, -35.948844), ), ((
+    9.803326, 0.0, -33.501517), ), ((-0.796674, 0.0, -33.501517), ), ((14.0, 
+    0.0, -4.666667), ), ((-14.0, -90.0, -11.333333), ), ((-11.396674, 0.0, 
+    -33.501517), ), ), name='Set-BCY')
+mdb.models['Model-1'].rootAssembly.Set(faces=
+    mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+    14.0, -60.0, -60.0), )), name='Set-BCZ')
+
+mdb.models['Model-1'].DisplacementBC(amplitude=UNSET, createStepName=
+    'Geostatic', distributionType=UNIFORM, fieldName='', fixed=OFF, localCsys=
+    None, name='BC-X', region=
+    mdb.models['Model-1'].rootAssembly.sets['Set-BCX'], u1=0.0, u2=UNSET, u3=
+    UNSET, ur1=UNSET, ur2=UNSET, ur3=UNSET)
+mdb.models['Model-1'].DisplacementBC(amplitude=UNSET, createStepName=
+    'Geostatic', distributionType=UNIFORM, fieldName='', fixed=OFF, localCsys=
+    None, name='BC-Z', region=
+    mdb.models['Model-1'].rootAssembly.sets['Set-BCZ'], u1=UNSET, u2=UNSET, u3=
+    0.0, ur1=UNSET, ur2=UNSET, ur3=UNSET)
+mdb.models['Model-1'].DisplacementBC(amplitude=UNSET, createStepName=
+    'Geostatic', distributionType=UNIFORM, fieldName='', fixed=OFF, localCsys=
+    None, name='BC-Y', region=
+    mdb.models['Model-1'].rootAssembly.sets['Set-BCY'], u1=UNSET, u2=0.0, u3=
+    UNSET, ur1=UNSET, ur2=UNSET, ur3=UNSET)
+
+
+###########################################################################################
+###########################################################################################    define sets for excavation
+###########################################################################################
+###############################     shield shell
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Shield-1'].cells.findAt(((
+        loca_new[0] + d_new_grouting/2 - 0.01, -i * 1.5 - 0.01, -depth_new[0]), )), name='Set-shield1-ring' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Shield-2'].cells.findAt(((
+        loca_new[1] + d_new_grouting/2 - 0.01, -i * 1.5 - 0.01, -depth_new[1]), )), name='Set-shield2-ring' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Shield-3'].cells.findAt(((
+        loca_new[2] + d_new_grouting/2 - 0.01, -i * 1.5 - 0.01, -depth_new[2]), )), name='Set-shield3-ring' + str(i+1))
+
+###############################     tunnel lining
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Lining_new-1'].cells.findAt(((
+        loca_new[0] + d_new/2 - 0.01, -i * 1.5 - 0.01, -depth_new[0]), )), name='Set-lining_new1-ring' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Lining_new-2'].cells.findAt(((
+        loca_new[1] + d_new/2 - 0.01, -i * 1.5 - 0.01, -depth_new[1]), )), name='Set-lining_new2-ring' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Lining_new-3'].cells.findAt(((
+        loca_new[2] + d_new/2 - 0.01, -i * 1.5 - 0.01, -depth_new[2]), )), name='Set-lining_new3-ring' + str(i+1))
+    
+###############################     grouting
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Grouting-1'].cells.findAt(((
+        loca_new[0] + d_new_grouting/2 - 0.01, -i * 1.5 - 0.01, -depth_new[0]), )), name='Set-grouting1-ring' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Grouting-2'].cells.findAt(((
+        loca_new[1] + d_new_grouting/2 - 0.01, -i * 1.5 - 0.01, -depth_new[1]), )), name='Set-grouting2-ring' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Grouting-3'].cells.findAt(((
+        loca_new[2] + d_new_grouting/2 - 0.01, -i * 1.5 - 0.01, -depth_new[2]), )), name='Set-grouting3-ring' + str(i+1))
+    
+    
+###############################     ground - ex
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+        loca_new[0] + d_new/2 - 0.01, -i * 1.5 - 0.01, -depth_new[0]), )), name='Set-ground-new1-ex' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+        loca_new[1] + d_new/2 - 0.01, -i * 1.5 - 0.01, -depth_new[1]), )), name='Set-ground-new2-ex' + str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(cells=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].cells.findAt(((
+        loca_new[2] + d_new/2 - 0.01, -i * 1.5 - 0.01, -depth_new[2]), )), name='Set-ground-new3-ex' + str(i+1)) 
+    
+
+###############################     ground - ex support surface
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-new1-ex' + str(i+1), side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[0] + d_new/2 - 0.01, -i * 1.5 - 1.5 , -depth_new[0]), )))
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-new2-ex' + str(i+1), side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[1] + d_new/2 - 0.01, -i * 1.5 - 1.5 , -depth_new[1]), )))
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-new3-ex' + str(i+1), side1Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[2] + d_new/2 - 0.01, -i * 1.5 - 1.5 , -depth_new[2]), )))
+    
+    
+###############################     ground - ex grouting pressure surface
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-groutingpressure-new1-'+str(i+1), 
+        side2Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        -7.248583, -i*1.5 - 0.1, -36.818641), ), ((-11.038641, -i*1.5 - 0.1, -39.731417), ), ((
+        -13.951417, -i*1.5 - 0.1, -35.94136), ), ((-10.16136, -i*1.5 - 0.1, -33.028583), ), ))
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-groutingpressure-new2-'+str(i+1), side2Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        0.43864, -i*1.5 - 0.1, -33.028583), ), ((3.351417, -i*1.5 - 0.1, -36.818641), ), ((
+        -0.438641, -i*1.5 - 0.1, -39.731417), ), ((-3.351417, -i*1.5 - 0.1, -35.94136), ), ))
+    mdb.models['Model-1'].rootAssembly.Surface(name='Surf-groutingpressure-new3-'+str(i+1), 
+        side2Faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        11.038641, -i*1.5 - 0.1, -33.028583), ), ((13.951417, -i*1.5 - 0.1, -36.818641), ), ((
+        10.16136, -i*1.5 - 0.1, -39.731417), ), ((7.248583, -i*1.5 - 0.1, -35.94136), ), ))
+    
+    
+    
+    
+mdb.models['Model-1'].rootAssembly.DatumCsysByThreePoints(coordSysType=
+    CYLINDRICAL, name='Datum csys-new1', origin=
+    mdb.models['Model-1'].rootAssembly.instances['Shield-1'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Shield-1'].edges.findAt((
+    -10.6, 0.0, -33.0), ), CENTER), point1=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-1'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-1'].edges.findAt((
+    -13.55, 0.0, -36.38), ), MIDDLE), point2=
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-1'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-1'].edges.findAt((
+    -10.6, 0.0, -33.08), ), MIDDLE))
+mdb.models['Model-1'].rootAssembly.DatumCsysByThreePoints(coordSysType=
+    CYLINDRICAL, name='Datum csys-new2', origin=
+    mdb.models['Model-1'].rootAssembly.instances['Shield-2'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Shield-2'].edges.findAt((0.0, 
+    0.0, -33.0), ), CENTER), point1=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-2'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-2'].edges.findAt((
+    -2.95, 0.0, -36.38), ), MIDDLE), point2=
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-2'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-2'].edges.findAt((
+    0.0, 0.0, -33.08), ), MIDDLE))
+mdb.models['Model-1'].rootAssembly.DatumCsysByThreePoints(coordSysType=
+    CYLINDRICAL, name='Datum csys-new3', origin=
+    mdb.models['Model-1'].rootAssembly.instances['Shield-3'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Shield-3'].edges.findAt((
+    10.6, 0.0, -33.0), ), CENTER), point1=
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-3'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Lining_new-3'].edges.findAt((
+    7.65, 0.0, -36.38), ), MIDDLE), point2=
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-3'].InterestingPoint(
+    mdb.models['Model-1'].rootAssembly.instances['Grouting-3'].edges.findAt((
+    10.6, 0.0, -33.08), ), MIDDLE))
+
+
+mdb.models['Model-1'].steps['ex-existedtunnel'].Restart(frequency=1, 
+    numberIntervals=0, overlay=OFF, timeMarks=OFF)
+
+mdb.models['Model-1'].ExpressionField(description='', expression=
+    '-1.77*9.8* Z *0.5', localCsys=None, name='AnalyticalField-support')
+
+##############################  define pressure BC sets
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[0] + d_new/2 - 0.01, -i * 1.5 - 1.5 , -depth_new[0]), )), name='Set-BC-pressure-new1-'+str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[1] + d_new/2 - 0.01, -i * 1.5 - 1.5 , -depth_new[1]), )), name='Set-BC-pressure-new2-'+str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[2] + d_new/2 - 0.01, -i * 1.5 - 1.5 , -depth_new[2]), )), name='Set-BC-pressure-new3-'+str(i+1))
+
+
+
+#################################################################
+##############################  define gr pressure BC sets
+delta_horizontal = 0.1
+delta_vertical = ((d_new_grouting/2.0)**2 - delta_horizontal**2)**0.5
+
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[0] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] + delta_vertical), ), 
+        ((loca_new[0] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] - delta_vertical), ), 
+        ((loca_new[0] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] + delta_vertical), ), 
+        ((loca_new[0] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] - delta_vertical), ), ), name='Set-BC-gr_pressure-new1-'+str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[1] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] + delta_vertical), ), 
+        ((loca_new[1] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] - delta_vertical), ), 
+        ((loca_new[1] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] + delta_vertical), ), 
+        ((loca_new[1] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] - delta_vertical), ), ), name='Set-BC-gr_pressure-new2-'+str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Ground-1'].faces.findAt(((
+        loca_new[2] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] + delta_vertical), ), 
+        ((loca_new[2] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] - delta_vertical), ), 
+        ((loca_new[2] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] + delta_vertical), ), 
+        ((loca_new[2] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] - delta_vertical), ), ), name='Set-BC-gr_pressure-new3-'+str(i+1))
+   
+##########################################################################
+delta_horizontal = 0.1
+delta_vertical = ((d_new_grouting/2.0 - thick_shell)**2 - delta_horizontal**2)**0.5
+
+for i in range(num_step):
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Shield-1'].faces.findAt(((
+        loca_new[0] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] + delta_vertical), ), 
+        ((loca_new[0] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] - delta_vertical), ), 
+        ((loca_new[0] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] + delta_vertical), ), 
+        ((loca_new[0] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[0] - delta_vertical), ), ), name='Set-BC-shieldmove-new1-'+str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Shield-2'].faces.findAt(((
+        loca_new[1] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] + delta_vertical), ), 
+        ((loca_new[1] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] - delta_vertical), ), 
+        ((loca_new[1] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] + delta_vertical), ), 
+        ((loca_new[1] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[1] - delta_vertical), ), ), name='Set-BC-shieldmove-new2-'+str(i+1))
+    mdb.models['Model-1'].rootAssembly.Set(faces=
+        mdb.models['Model-1'].rootAssembly.instances['Shield-3'].faces.findAt(((
+        loca_new[2] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] + delta_vertical), ), 
+        ((loca_new[2] + delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] - delta_vertical), ), 
+        ((loca_new[2] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] + delta_vertical), ), 
+        ((loca_new[2] - delta_horizontal, -i * 1.5 - 1.5 + 0.01 , -depth_new[2] - delta_vertical), ), ), name='Set-BC-shieldmove-new3-'+str(i+1))
+   
+    
+
+    
+mdb.models['Model-1'].fieldOutputRequests['F-Output-1'].setValues(variables=(
+    'S', 'U', 'POR'))
+mdb.models['Model-1'].historyOutputRequests['H-Output-1'].setValues(variables=(
+    'ALLAE', ))
